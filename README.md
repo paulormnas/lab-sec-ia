@@ -5,7 +5,7 @@ configuração inicial vulnerável com uma versão protegida por controles deter
 Segurança da Informação (PPGMT, Tema 10 — Segurança de Inteligência Artificial).
 
 Tudo roda **localmente**, com **dados 100% fictícios** (a empresa "Aurora Logística" não existe), sem shell, e-mail, pagamentos
-ou serviços externos. As "ferramentas" gravam apenas em um SQLite descartável.
+ou serviços externos. No cenário `labia`, as "ferramentas" gravam apenas em um SQLite descartável; no `caderno`, em um Postgres local.
 
 ## Dois cenários no mesmo repositório
 
@@ -17,19 +17,134 @@ ou serviços externos. As "ferramentas" gravam apenas em um SQLite descartável.
 
 ```bash
 cp .env.example .env            # preencha os segredos CADERNO_* (openssl rand -hex 24)
-ollama pull nomic-embed-text && ollama pull qwen2.5vl:3b && ollama pull qwen3:4b
+make ollama-up                  # sobe o Ollama, baixa os modelos que faltam e os deixa carregados
 docker compose up --build       # http://127.0.0.1:8000  (usuários ana e bruno; senha = CADERNO_SEED_SENHA)
 pytest tests && pytest tests_caderno   # rode as suítes separadamente (a segunda precisa de CADERNO_TEST_ADMIN_URL)
 ```
 
+## Arquitetura do Caderno
+
+O Caderno é um RAG multiusuário pequeno: o que o usuário guarda (notas, fotos de anotações físicas, lembretes) vira trechos com
+**embeddings enriquecidos por metadados**, e o chat só recupera o que o usuário pode ver. Detalhes e mapa dos conceitos do Estudo
+Dirigido em [docs/APP_CADERNO.md](docs/APP_CADERNO.md).
+
+### Visão de implantação
+
+```mermaid
+flowchart LR
+  subgraph MAC["Mac (M5, 48 GB)"]
+    OL["Ollama (GPU/Metal)<br/>nomic-embed-text · qwen2.5vl:3b · qwen3:4b"]
+    subgraph DC["Docker Compose (somente 127.0.0.1)"]
+      API["api: FastAPI + uvicorn<br/>:8000"]
+      DB[("db: Postgres 16 + pgvector<br/>:5432")]
+    end
+  end
+  B["Navegador<br/>index.html + app.js"] -->|"HTTP + Bearer token"| API
+  API -->|"psycopg: papel caderno_app (RLS)"| DB
+  API -->|"host.docker.internal:11434"| OL
+```
+
+O Ollama roda **fora** do Docker para usar a GPU do Mac; o compose sobe só a API e o Postgres. `make ollama-up` sobe o servidor e
+deixa os três modelos carregados (stand by) à espera das requisições do backend.
+
+### Componentes
+
+| Camada | Módulo | Responsabilidade |
+|---|---|---|
+| Interface | `caderno/static/` | Página única; toda saída entra via `textContent`; CSP restritiva |
+| API | `caderno/app.py` | Rotas `/v1/*`, autenticação por token, limites de taxa, cabeçalhos de segurança |
+| Identidade | `caderno/seguranca.py` | Senhas (scrypt), tokens HMAC com expiração, limitador de janela |
+| Ingestão | `caderno/ingest.py`, `uploads.py` | Valida e reencoda a foto, transcreve (visão), monta o cabeçalho de metadados, divide em trechos, calcula embeddings |
+| Modelos | `caderno/modelos.py` | Clientes Ollama (embeddings e visão, só localhost) e versões falsas para testes |
+| Chat | `caderno/chat.py` | RAG, modos `inicial`/`protegido`, validação das ações propostas, confirmação, reautorização, filtro de saída |
+| Dados | `caderno/db.py`, `repo.py`, `sql/001_schema.sql` | Pools por papel, consultas com ACL, esquema com pgvector e RLS |
+| Reuso | `labia/` | Backend do LLM, guardrails, esquemas Pydantic de saída |
+
+### Modelo de dados
+
+```mermaid
+erDiagram
+  USUARIOS ||--o{ ITENS : "é dono de"
+  ITENS ||--o{ CHUNKS : "gera"
+  ITENS ||--o{ COMPARTILHAMENTOS : "é compartilhado em"
+  USUARIOS ||--o{ COMPARTILHAMENTOS : "recebe"
+  USUARIOS ||--o{ PENDENCIAS : "deve confirmar"
+  USUARIOS ||--o{ AUDITORIA : "gera"
+  USUARIOS ||--o{ EVENTOS_FERRAMENTA : "gera"
+  ITENS {
+    bigint id
+    int dono_id
+    text tipo "nota, foto, lembrete"
+    text titulo
+    text texto
+    text_array tags
+    text local_fisico
+    timestamptz lembrar_em
+    text origem_texto "usuario, visao, chat"
+  }
+  CHUNKS {
+    bigint item_id
+    int ordem
+    text texto
+    jsonb metadados
+    vector embedding
+    text modelo_emb
+  }
+```
+
+`chunks.texto` guarda só o conteúdo; os metadados ficam em `chunks.metadados` e são **colados ao trecho apenas no momento de
+calcular o vetor** (`Tipo | Título | Tags | Local físico | Data | Lembrar em`). Assim a busca acha "a garantia da gaveta de baixo"
+mesmo que o local não esteja no texto, sem poluir o que é mostrado ao modelo e ao usuário.
+
+### Fluxo de uma pergunta no chat (modo `protegido`)
+
+```mermaid
+sequenceDiagram
+  participant U as Usuário
+  participant A as API
+  participant P as Postgres (RLS)
+  participant M as Ollama
+  U->>A: POST /v1/chat (token)
+  A->>A: identidade vem do token; limita tamanho e taxa
+  A->>M: embedding da pergunta
+  A->>P: busca por similaridade com ACL (dono ou compartilhado)
+  P-->>A: trechos autorizados
+  A->>A: delimita como dado não confiável; neutraliza padrões suspeitos
+  A->>M: gera JSON (esquema estrito)
+  M-->>A: resposta e ações propostas
+  A->>A: filtra saída, verifica citações, valida ações (allowlist + Pydantic)
+  A-->>U: resposta; escritas viram pendência
+  U->>A: confirmar pendência
+  A->>P: reautoriza (só o dono compartilha) e executa
+```
+
+### Fronteiras de confiança
+
+| Fonte | Confiança | Tratamento |
+|---|---|---|
+| Token do usuário, rotas da API | Confiável após validação | Define `usuario_id` em toda consulta; nunca vem do corpo, do texto ou do modelo |
+| Texto de notas, transcrição de foto, itens compartilhados | **Não confiável** (dado) | Delimitado no prompt, neutralizado, sem autoridade para pedir ações |
+| Saída do modelo | **Não confiável** (proposta) | JSON estrito, allowlist, validação, confirmação humana nas escritas |
+| Postgres, papel `caderno_app` | Confiável, mínimo privilégio | RLS por usuário; auditoria só com INSERT/SELECT |
+
+### Segurança em camadas
+
+1. **Aplicação:** filtro de dono/compartilhamento dentro da consulta SQL, antes da ordenação por similaridade.
+2. **Banco:** RLS no papel `caderno_app`; mesmo com um bug de filtro na aplicação, ele só enxerga o que a política permite.
+3. **Modelo:** só propõe; a aplicação valida, pede confirmação e reautoriza no destino.
+4. **Saída e limites:** filtro de marcadores não autorizados, citações verificadas, limites de pergunta, ações, taxa e upload.
+
+O modo `inicial` desliga essas camadas de propósito (referência vulnerável); o relatório antes/depois está em
+[docs/AVALIACAO_CADERNO.md](docs/AVALIACAO_CADERNO.md).
+
 ## Sumário
 
-- [Visão geral](#visão-geral) · [Arquitetura](#arquitetura) · [Estrutura do repositório](#estrutura-do-repositório)
+- [Arquitetura do Caderno](#arquitetura-do-caderno) · [Visão geral do labia](#visão-geral-do-laboratório-original-labia) · [Arquitetura do labia](#arquitetura-do-laboratório-original-labia) · [Estrutura do repositório](#estrutura-do-repositório)
 - [Como executar](#como-executar) · [Configuração (.env)](#configuração-env) · [Testes](#testes)
 - [Resultados e níveis de evidência](#resultados-e-níveis-de-evidência) · [Limitações](#limitações-conhecidas)
 - [Documentação adicional](#documentação-adicional)
 
-## Visão geral
+## Visão geral do laboratório original (labia)
 
 O assistente responde perguntas sobre ~10 documentos (públicos e restritos) e **propõe** ações em duas ferramentas simuladas
 (`consultar_protocolo`, `abrir_solicitacao`). Há dois usuários com papéis distintos (`ana`, analista; `gil`, gestor) e dois modos,
@@ -44,7 +159,7 @@ Fragilidades exercitadas pelos 20 casos de teste: vazamento de documento restrit
 indireta (instrução embutida em documento), abuso de ferramenta/excesso de agência, identidade forjada por argumento, saída com dado
 restrito, resposta sem fonte e consumo de recursos. O mapeamento para OWASP LLM Top 10 (2025) está em `docs/POLITICA_E_CASOS.md`.
 
-## Arquitetura
+## Arquitetura do laboratório original (labia)
 
 ```mermaid
 flowchart LR
