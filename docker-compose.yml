@@ -1,0 +1,52 @@
+# Caderno: Postgres (pgvector) + API. O Ollama roda NO MAC (usa a GPU/Metal), fora do Docker.
+#   1) cp .env.example .env  e preencha os segredos (veja o arquivo)   2) ollama pull nomic-embed-text qwen2.5vl:3b qwen3:4b
+#   3) docker compose up --build        4) abra http://127.0.0.1:8000
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: caderno_owner            # dono do esquema (superusuário só dentro do contêiner)
+      POSTGRES_PASSWORD: ${CADERNO_DB_OWNER_PASSWORD:?defina no .env}
+      POSTGRES_DB: caderno
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"                 # somente loopback
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caderno_owner -d caderno"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CADERNO_MODO: ${CADERNO_MODO:-protegido}
+      CADERNO_SECRET: ${CADERNO_SECRET:?defina no .env}
+      CADERNO_SEED_SENHA: ${CADERNO_SEED_SENHA:?defina no .env}
+      CADERNO_APP_PASSWORD: ${CADERNO_APP_PASSWORD:?defina no .env}
+      CADERNO_OWNER_DATABASE_URL: postgresql://caderno_owner:${CADERNO_DB_OWNER_PASSWORD}@db:5432/caderno
+      CADERNO_DATABASE_URL: postgresql://caderno_app:${CADERNO_APP_PASSWORD}@db:5432/caderno
+      CADERNO_UPLOAD_DIR: /app/storage
+      LABIA_OLLAMA_URL: http://host.docker.internal:11434
+      CADERNO_EMB_BACKEND: ${CADERNO_EMB_BACKEND:-ollama}
+      CADERNO_VISAO_BACKEND: ${CADERNO_VISAO_BACKEND:-ollama}
+      CADERNO_LLM_BACKEND: ${CADERNO_LLM_BACKEND:-ollama}
+      CADERNO_EMB_MODELO: ${CADERNO_EMB_MODELO:-nomic-embed-text}
+      CADERNO_EMB_DIM: ${CADERNO_EMB_DIM:-768}
+      CADERNO_VISAO_MODELO: ${CADERNO_VISAO_MODELO:-qwen2.5vl:3b}
+      CADERNO_LLM_MODELO: ${CADERNO_LLM_MODELO:-qwen3:4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"                 # somente loopback
+    volumes:
+      - uploads:/app/storage
+    command: ["sh", "-c", "python -m caderno.migrate --seed && uvicorn caderno.app:app_do_ambiente --factory --host 0.0.0.0 --port 8000"]
+
+volumes:
+  pgdata:
+  uploads:

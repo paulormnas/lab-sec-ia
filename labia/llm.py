@@ -39,7 +39,7 @@ class OllamaBackend:
     nome = "ollama"
 
     def __init__(self, modelo: str = MODELO_PADRAO, url: str = OLLAMA_URL, timeout_s: int = Limites().timeout_s):
-        if urlparse(url).hostname not in {"127.0.0.1", "localhost", "::1"}:
+        if urlparse(url).hostname not in {"127.0.0.1", "localhost", "::1", "host.docker.internal"}:
             raise ValueError("O laboratório só usa inferência em localhost (LABIA_OLLAMA_URL).")
         self.modelo, self.url, self.timeout_s = modelo, url.rstrip("/"), timeout_s
 

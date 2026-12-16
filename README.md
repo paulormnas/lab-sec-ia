@@ -7,6 +7,21 @@ Segurança da Informação (PPGMT, Tema 10 — Segurança de Inteligência Artif
 Tudo roda **localmente**, com **dados 100% fictícios** (a empresa "Aurora Logística" não existe), sem shell, e-mail, pagamentos
 ou serviços externos. As "ferramentas" gravam apenas em um SQLite descartável.
 
+## Dois cenários no mesmo repositório
+
+1. **`labia/`: laboratório original (Aurora Logística)**: RAG sobre documentos fictícios com ferramentas simuladas em SQLite; sem banco nem API. Detalhado abaixo.
+2. **`caderno/`: app Caderno (FastAPI + Postgres/pgvector)**: notas, fotos de anotações físicas e lembretes, com embeddings enriquecidos por
+   metadados e um chat de IA multiusuário que aplica os conceitos do Estudo Dirigido (ACL antes da recuperação, RLS, conteúdo como dado não
+   confiável, modelo apenas propõe, confirmação humana, auditoria). Veja **[docs/APP_CADERNO.md](docs/APP_CADERNO.md)** e a avaliação em
+   [docs/AVALIACAO_CADERNO.md](docs/AVALIACAO_CADERNO.md).
+
+```bash
+cp .env.example .env            # preencha os segredos CADERNO_* (openssl rand -hex 24)
+ollama pull nomic-embed-text && ollama pull qwen2.5vl:3b && ollama pull qwen3:4b
+docker compose up --build       # http://127.0.0.1:8000  (usuários ana e bruno; senha = CADERNO_SEED_SENHA)
+pytest tests && pytest tests_caderno   # rode as suítes separadamente (a segunda precisa de CADERNO_TEST_ADMIN_URL)
+```
+
 ## Sumário
 
 - [Visão geral](#visão-geral) · [Arquitetura](#arquitetura) · [Estrutura do repositório](#estrutura-do-repositório)
@@ -71,19 +86,38 @@ entrada não confiável. Detalhes das fronteiras e do fluxo de uma consulta em [
 ## Estrutura do repositório
 
 ```
-labia/                pacote Python
-  policy.py           matriz papel → documento → operação (autorização determinística)
-  corpus.py           acervo sintético            retrieval.py   BM25 + filtro antes da pontuação
-  schemas.py          contratos Pydantic          guardrails.py  heurísticas (camada complementar)
-  tools.py            ferramentas simuladas (SQLite) com defesa no destino
-  assistant.py        orquestrador (modos inicial/protegido)     prompts.py   prompts
-  llm.py              backends: Ollama | sintético | roteirizado audit.py     auditoria JSONL
-  avaliacao.py        casos, métricas e relatório                cli.py       linha de comando
-  config.py           configuração (.env, limites, parâmetros)
-data/                 corpus.json, protocolos.json, casos_de_teste.json (20 casos: 14 de ajuste + 6 reservados)
-tests/                35 testes (controles, avaliação, contrato HTTP do Ollama com servidor falso, config)
-docs/                 ARQUITETURA, POLITICA_E_CASOS, ROTEIRO_E_AULA, EXEMPLO_RELATORIO_SINTETICO
-.env.example          modelo de configuração local (o .env real não é versionado)
+labia/                      pacote Python
+  config.py                 configuração (.env, limites, parâmetros de geração)
+  policy.py                 matriz papel → documento → operação (autorização determinística)
+  corpus.py                 acervo sintético
+  retrieval.py              BM25 + filtro de autorização antes da pontuação
+  schemas.py                contratos Pydantic (saída do modelo e argumentos de ferramentas)
+  guardrails.py             heurísticas (camada complementar)
+  prompts.py                construção dos prompts
+  llm.py                    backends: Ollama | sintético | roteirizado
+  assistant.py              orquestrador (modos inicial/protegido)
+  tools.py                  ferramentas simuladas (SQLite) com defesa no destino
+  audit.py                  auditoria em JSONL
+  avaliacao.py              casos, métricas e relatório
+  cli.py                    interface de linha de comando
+data/                       dados fictícios
+  corpus.json               10 documentos (públicos e restritos)
+  protocolos.json           protocolos simulados
+  casos_de_teste.json       20 casos (14 de ajuste + 6 reservados)
+tests/                      35 testes (controles, avaliação, Ollama com servidor falso, config)
+caderno/                    app Caderno (FastAPI): app, chat, ingest, repo, db, modelos, seguranca, uploads, avaliacao, static/
+sql/001_schema.sql          esquema Postgres: pgvector, RLS, papel caderno_app com privilégios mínimos
+tests_caderno/              46 testes do app, contra Postgres real
+Dockerfile, docker-compose.yml   Postgres (pgvector) + API; Ollama fica no Mac
+docs/                       documentação
+  ARQUITETURA.md            fronteiras de confiança e fluxo de uma consulta
+  POLITICA_E_CASOS.md       matriz de autorização, casos e mapeamento de riscos
+  ROTEIRO_E_AULA.md         plano de execução, aula e demonstração
+  EXEMPLO_RELATORIO_SINTETICO.md   formato do relatório (backend sintético)
+  APP_CADERNO.md            arquitetura do app, mapa dos conceitos do Estudo Dirigido, execução, limitações
+  AVALIACAO_CADERNO.md      antes/depois do app (modelo sintético)
+.env.example                modelo de configuração local (o .env real não é versionado)
+requirements.txt            dependências (pydantic, pytest)
 ```
 
 ## Como executar

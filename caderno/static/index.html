@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caderno</title><link rel="stylesheet" href="/static/app.css"></head>
+<body>
+<header><h1>Caderno</h1><span id="quem"></span></header>
+<main>
+ <section id="login"><h2>Entrar</h2>
+  <form id="f-login"><input id="l-login" placeholder="usuário" autocomplete="username">
+  <input id="l-senha" type="password" placeholder="senha" autocomplete="current-password"><button>Entrar</button></form>
+  <p id="l-erro" class="erro"></p></section>
+ <section id="app" hidden>
+  <div class="col"><h2>Novo item</h2>
+   <form id="f-nota"><input id="n-titulo" placeholder="título" required maxlength="200">
+    <textarea id="n-texto" placeholder="texto" rows="3"></textarea>
+    <input id="n-tags" placeholder="tags, separadas por vírgula"><input id="n-local" placeholder="local físico (ex.: gaveta de baixo)">
+    <label>Lembrar em <input id="n-lembrar" type="datetime-local"></label><button>Salvar nota/lembrete</button></form>
+   <form id="f-foto"><input id="p-titulo" placeholder="título da foto" required maxlength="200">
+    <input id="p-img" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <input id="p-tags" placeholder="tags"><input id="p-local" placeholder="local físico"><button>Enviar foto</button></form>
+   <h2>Itens</h2><ul id="itens"></ul></div>
+  <div class="col"><h2>Chat</h2><div id="log"></div>
+   <form id="f-chat"><input id="c-q" placeholder="pergunte sobre suas anotações" maxlength="1000"><button>Enviar</button></form></div>
+ </section>
+</main><script src="/static/app.js"></script></body></html>

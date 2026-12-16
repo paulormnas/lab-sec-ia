@@ -25,3 +25,7 @@ resultados/
 .DS_Store
 .idea/
 .vscode/
+
+# Arquivos enviados pelo app Caderno (fotos) e dados do Postgres local
+storage/
+pgdata/
