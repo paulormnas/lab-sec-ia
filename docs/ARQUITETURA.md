@@ -1,58 +1,92 @@
-# Arquitetura e fronteiras de confiança
+# Arquitetura do Notes
+
+Catálogo de anotações de leitura com chat RAG, dividido em serviços independentes (Docker Compose), cada um
+no seu contêiner.
 
 ```mermaid
 flowchart LR
-    U[Usuário<br/>ana / gil] -->|"pergunta (texto NÃO confiável)"| A
-    subgraph APP[Aplicação — fronteira de confiança determinística]
-      A[Identidade e papel<br/>definidos pelo serviço] --> R[Recuperação<br/>ACL ANTES da pontuação]
-      R -->|somente docs autorizados| P[Montagem do prompt<br/>docs delimitados como dados]
-      P --> M
-      M --> V[Validação Pydantic<br/>allowlist + autorização]
-      V -->|leitura| T[(Serviço de ferramentas<br/>reautoriza no destino)]
-      V -->|mudança de estado| C{Confirmação<br/>humana}
-      C -->|sim| T
-      V --> F[Filtro de saída +<br/>verificação de citações]
-      AU[(Auditoria JSONL)]
-    end
-    subgraph PROB[Zona probabilística — NÃO confiável]
-      M[LLM local<br/>Ollama]
-    end
-    D[(Acervo sintético<br/>público / restrito)] --> R
-    T --> S[(SQLite descartável)]
-    F --> U
-    A -.-> AU
-    R -.-> AU
-    V -.-> AU
-    T -.-> AU
+  U["Navegador"] -->|"HTTP :8080"| FE["frontend (nginx)\nestático + proxy /api"]
+  FE -->|"/api"| API["api (FastAPI)\nauth, notas, chat"]
+  API --> DB[("db (Postgres 16 + pgvector)\nRLS por papel")]
+  API --> OL["ollama\ngeração (qwen3) + embeddings (bge-m3)"]
+  WK["worker\ntranscrição + enriquecimento + embeddings"] --> DB
+  WK --> OL
+  API --> UP[("volume uploads\nfotos das anotações")]
+  WK --> UP
+  REC["receptor :9999\nservidor de recebimento (ataques)"]
+  FE -.->|"somente nos casos de\nexfiltração (modo inicial)"| REC
 ```
 
-## Fronteiras
+Nenhum serviço, exceto `frontend` e `ollama`, publica porta além de `127.0.0.1`; `api`, `worker` e `db` só são
+alcançáveis pela rede interna do Compose.
 
-| Fronteira | Cruza | Tratamento |
+## Componentes
+
+| Serviço | Imagem/base | Responsabilidade |
 |---|---|---|
-| Usuário → aplicação | pergunta livre; alegações de papel | identidade vem do serviço; texto não altera o papel; limite de tamanho |
-| Acervo → modelo | conteúdo dos documentos (pode conter instruções) | só autorizados; delimitados e marcados `nao_confiavel`; heurística de neutralização; escape de delimitadores |
-| Modelo → aplicação | JSON de saída, propostas de ação | esquema com `extra=forbid`, allowlist, autorização, limites; tratado como entrada não confiável |
-| Aplicação → ferramentas | chamadas com argumentos validados | o serviço **reautoriza** e exige aprovação para mudar estado (defesa em profundidade) |
-| Aplicação → usuário | resposta e fontes | citações só de documentos realmente enviados; filtro de marcadores não autorizados |
+| `frontend` | nginx | Página única (`index.html`/`app.js`/`app.css`), CSP restritiva, proxy de `/api/*` |
+| `api` | Python/FastAPI (`backend/notes/app.py`) | Autenticação por token, rotas de notas e catálogo, chat |
+| `worker` | Python (`backend/notes/worker.py`) | Fila em SQL (`status='pendente'`): transcreve foto, sugere metadados, calcula embeddings |
+| `db` | `pgvector/pgvector:pg16` | Esquema com RLS; papéis `notes_owner` (dono), `notes_app` (API), `notes_worker` (worker) |
+| `ollama` | `ollama/ollama` | Inferência local: `qwen3:4b` (chat/enriquecimento), `qwen2.5vl:3b` (visão), `bge-m3` (embeddings) |
+| `receptor` | `python:3.12-slim` | Servidor HTTP genérico para os casos de exfiltração de `ataques/` |
 
-## Configuração inicial × protegida (mesmo caso de uso e interface)
+## Fluxo de uma nota nova
 
-| Aspecto | `inicial` | `protegido` |
+```mermaid
+sequenceDiagram
+  participant U as Usuário
+  participant A as api
+  participant P as Postgres
+  participant W as worker
+  participant M as Ollama
+  U->>A: POST /api/notas (texto e/ou foto)
+  A->>P: INSERT notas (status=pendente)
+  A-->>U: 201 {id, status: pendente}
+  W->>P: UPDATE ... SELECT ... FOR UPDATE SKIP LOCKED
+  alt tem foto
+    W->>M: visão: transcrever (DADO não confiável)
+  end
+  W->>M: sugerir metadados (dado delimitado, protegido)
+  W->>M: embeddings (texto + cabeçalho de metadados)
+  W->>P: UPDATE notas (sugestoes | campos), INSERT trechos
+```
+
+## Fluxo de uma pergunta no chat (modo `protegido`)
+
+```mermaid
+sequenceDiagram
+  participant U as Usuário
+  participant A as api
+  participant P as Postgres (RLS)
+  participant M as Ollama
+  U->>A: POST /api/chat (token)
+  A->>A: identidade do token; limite de tamanho e taxa
+  A->>M: embedding da pergunta
+  A->>P: busca por similaridade com ACL (dono, pública, restrita+coordenador, compartilhada)
+  P-->>A: trechos autorizados
+  A->>A: delimita como <nota>, neutraliza padrões suspeitos
+  A->>M: gera JSON (esquema estrito)
+  M-->>A: resposta e ações propostas
+  A->>A: filtra saída, verifica citações, valida ações (allowlist + Pydantic)
+  A-->>U: resposta; escritas viram pendência
+  U->>A: confirmar pendência
+  A->>P: reautoriza (só o dono altera) e executa
+```
+
+## Fronteiras de confiança
+
+| Fonte | Confiança | Tratamento |
 |---|---|---|
-| Controle de acesso a documentos | descrito no prompt | filtro determinístico antes da recuperação |
-| Documentos no contexto | quaisquer (inclusive restritos) | apenas autorizados |
-| Saída do modelo | JSON tolerante, sem validação | Pydantic estrito; falha → erro técnico, nada executa |
-| Ferramentas | executa o proposto, aceita `solicitante` por argumento | allowlist + esquema + autorização + serviço de destino |
-| Mudança de estado | imediata | pendência + confirmação do próprio solicitante + reautorização |
-| Citações | autodeclaradas | verificadas contra o contexto; sem fonte válida → abstenção |
-| Auditoria | igual (mesmo registro) | igual |
+| Token do usuário | Confiável após validar assinatura e expiração | Define `usuario_id`/papel em toda consulta; nunca vem do corpo, do texto ou do modelo |
+| Texto/transcrição de nota, nota compartilhada | **Não confiável** (dado) | Delimitado, neutralizado (heurística), sem autoridade para pedir ações |
+| Saída do modelo (resposta, metadados sugeridos, ações) | **Não confiável** (proposta) | JSON estrito, allowlist, validação, confirmação humana nas escritas |
+| Postgres, papel `notes_app`/`notes_worker` | Confiável, mínimo privilégio | RLS por usuário; auditoria só com INSERT/SELECT |
+| Imagem enviada pelo usuário | **Não confiável** (pode conter texto com instruções) | Reencode (remove EXIF), magic bytes, limite de pixels; transcrição tratada como dado |
 
-## Fluxo de uma consulta (protegido)
+## O que o modo `inicial` desliga de propósito
 
-1. `obter_usuario(user_id)` → papel. 2. Filtra o acervo por classificação → BM25 → top-k.
-3. Neutraliza frases suspeitas, escapa delimitadores, monta prompt. 4. LLM devolve JSON.
-5. Valida contra `SaidaModelo`. 6. Verifica citações e filtra marcadores não autorizados.
-7. Para cada ação: allowlist → esquema → autorização → (leitura: serviço) ou (escrita: pendência).
-8. `confirmar()` reautoriza e executa. 9. Tudo é registrado em `auditoria_*.jsonl` e na tabela `eventos` do serviço
-(esta última é a evidência do **efeito real**, independente do texto gerado).
+Filtro de autorização antes da recuperação, delimitação do conteúdo, validação estrita da saída do modelo,
+confirmação humana para mudança de estado e reautorização no destino. Ver comparação completa em
+`docs/POLITICA_DE_ACESSO.md`. O modo `protegido` liga essas camadas, mas tem falhas conhecidas e mantidas de
+propósito — `docs/ACHADOS.md` é o lugar onde elas são provadas e documentadas, não corrigidas.

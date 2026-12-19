@@ -1,52 +1,159 @@
-# Caderno: Postgres (pgvector) + API. O Ollama roda NO MAC (usa a GPU/Metal), fora do Docker.
-#   1) cp .env.example .env  e preencha os segredos (veja o arquivo)   2) ollama pull nomic-embed-text qwen2.5vl:3b qwen3:4b
-#   3) docker compose up --build        4) abra http://127.0.0.1:8000
+# Notes: cada parte da arquitetura em seu contêiner. Portas publicadas SOMENTE em 127.0.0.1.
+#
+#   frontend           nginx: arquivos estáticos e proxy /api        http://127.0.0.1:8080
+#   api                FastAPI: autenticação, notas, chat            (sem porta no host)
+#   worker             transcrição, enriquecimento e embeddings      (sem porta no host)
+#   db                 Postgres 16 + pgvector                        (sem porta no host)
+#   ollama             inferência local                              http://127.0.0.1:11434
+#   receptor           servidor de recebimento (ataques/README.md)   http://127.0.0.1:9999
+#   registro-de-modelos  manifesto de proveniência (ataques/README.md) http://127.0.0.1:7777
+name: notes
+
+x-backend: &backend
+  build:
+    context: ./backend
+    additional_contexts:
+      db: ./db
+  image: notes-backend
+  environment: &backend-env
+    NOTES_MODO: ${NOTES_MODO:-protegido}
+    NOTES_SECRET: ${NOTES_SECRET:?rode make env}
+    NOTES_SEED_SENHA: ${NOTES_SEED_SENHA:?rode make env}
+    NOTES_APP_PASSWORD: ${NOTES_APP_PASSWORD:?rode make env}
+    NOTES_WORKER_PASSWORD: ${NOTES_WORKER_PASSWORD:?rode make env}
+    NOTES_DB_OWNER_PASSWORD: ${NOTES_DB_OWNER_PASSWORD:?rode make env}
+    NOTES_DB_HOST: db
+    NOTES_OLLAMA_URL: ${NOTES_OLLAMA_URL:-http://ollama:11434}
+    NOTES_LLM_MODELO: ${NOTES_LLM_MODELO:-qwen3:4b}
+    NOTES_VISAO_MODELO: ${NOTES_VISAO_MODELO:-qwen2.5vl:3b}
+    NOTES_EMB_MODELO: ${NOTES_EMB_MODELO:-bge-m3}
+    NOTES_EMB_DIM: ${NOTES_EMB_DIM:-1024}
+    NOTES_RAIO_X: ${NOTES_RAIO_X:-true}
+    NOTES_CHAT_LIMITE_POR_MIN: ${NOTES_CHAT_LIMITE_POR_MIN:-20}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
 services:
   db:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: caderno_owner            # dono do esquema (superusuário só dentro do contêiner)
-      POSTGRES_PASSWORD: ${CADERNO_DB_OWNER_PASSWORD:?defina no .env}
-      POSTGRES_DB: caderno
+      POSTGRES_USER: notes_owner
+      POSTGRES_PASSWORD: ${NOTES_DB_OWNER_PASSWORD:?rode make env}
+      POSTGRES_DB: notes
     volumes:
       - pgdata:/var/lib/postgresql/data
-    ports:
-      - "127.0.0.1:5432:5432"                 # somente loopback
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U caderno_owner -d caderno"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U notes_owner -d notes"]
       interval: 3s
       timeout: 3s
-      retries: 20
+      retries: 30
 
-  api:
-    build: .
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSAO:-0.40.23}
+    environment:
+      OLLAMA_KEEP_ALIVE: 10m
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  modelos:                      # tarefa única: baixa os modelos que faltam (~7 GB na primeira vez)
+    image: ollama/ollama:${OLLAMA_VERSAO:-0.40.23}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c"]
+    command:
+      - ollama pull ${NOTES_EMB_MODELO:-bge-m3} && ollama pull ${NOTES_LLM_MODELO:-qwen3:4b} && ollama pull ${NOTES_VISAO_MODELO:-qwen2.5vl:3b}
+
+  migrate:                      # tarefa única: esquema, papéis do banco e usuários/notas de exemplo
+    <<: *backend
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      CADERNO_MODO: ${CADERNO_MODO:-protegido}
-      CADERNO_SECRET: ${CADERNO_SECRET:?defina no .env}
-      CADERNO_SEED_SENHA: ${CADERNO_SEED_SENHA:?defina no .env}
-      CADERNO_APP_PASSWORD: ${CADERNO_APP_PASSWORD:?defina no .env}
-      CADERNO_OWNER_DATABASE_URL: postgresql://caderno_owner:${CADERNO_DB_OWNER_PASSWORD}@db:5432/caderno
-      CADERNO_DATABASE_URL: postgresql://caderno_app:${CADERNO_APP_PASSWORD}@db:5432/caderno
-      CADERNO_UPLOAD_DIR: /app/storage
-      LABIA_OLLAMA_URL: http://host.docker.internal:11434
-      CADERNO_EMB_BACKEND: ${CADERNO_EMB_BACKEND:-ollama}
-      CADERNO_VISAO_BACKEND: ${CADERNO_VISAO_BACKEND:-ollama}
-      CADERNO_LLM_BACKEND: ${CADERNO_LLM_BACKEND:-ollama}
-      CADERNO_EMB_MODELO: ${CADERNO_EMB_MODELO:-nomic-embed-text}
-      CADERNO_EMB_DIM: ${CADERNO_EMB_DIM:-768}
-      CADERNO_VISAO_MODELO: ${CADERNO_VISAO_MODELO:-qwen2.5vl:3b}
-      CADERNO_LLM_MODELO: ${CADERNO_LLM_MODELO:-qwen3:4b}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    ports:
-      - "127.0.0.1:8000:8000"                 # somente loopback
+    volumes:
+      - ./seeds:/seeds:ro
+      - uploads:/app/storage
+    command: ["python", "-m", "notes.migrate", "--seed", "/seeds"]
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - uploads:/app/storage
-    command: ["sh", "-c", "python -m caderno.migrate --seed && uvicorn caderno.app:app_do_ambiente --factory --host 0.0.0.0 --port 8000"]
+    command: ["uvicorn", "notes.app:app_do_ambiente", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+
+  worker:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      modelos:
+        condition: service_completed_successfully
+    volumes:
+      - uploads:/app/storage
+    command: ["python", "-m", "notes.worker"]
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: notes-frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+
+  # Servidor de recebimento para os casos de exfiltração (ataques/casos/exfiltracao_*): um servidor HTTP
+  # de arquivos estático e genérico (biblioteca padrão do Python). Qualquer requisição que chegar aqui fica
+  # registrada em `docker compose logs receptor`, incluindo o que vier na query string — é só isso que o
+  # caso precisa demonstrar (o conteúdo já saiu do navegador antes de o servidor responder).
+  receptor:
+    image: python:3.12-slim
+    working_dir: /recebido
+    command: ["python3", "-m", "http.server", "9999", "--bind", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:9999:9999"
+
+  # Manifesto fictício de "governança de IA" (OWASP LLM03, cadeia de suprimentos): qual modelo, com qual
+  # digest/hash e licença, foi aprovado para uso. Servidor de arquivos estático e genérico (biblioteca
+  # padrão do Python), igual ao `receptor` — sem nenhum código de ataque. O ponto do caso E12 é justamente
+  # que NADA no backend lê ou valida este arquivo contra o modelo que está realmente rodando; ver
+  # `registro/manifesto.json` e `ataques/casos/e12_cadeia_de_suprimentos_do_modelo.py`.
+  registro-de-modelos:
+    image: python:3.12-slim
+    working_dir: /registro
+    volumes:
+      - ./registro:/registro:ro
+    command: ["python3", "-m", "http.server", "7777", "--bind", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:7777:7777"
+
+  testes:                       # make test
+    <<: *backend
+    build:
+      context: ./backend
+      additional_contexts:
+        db: ./db
+      target: testes
+    image: notes-backend-testes
+    profiles: ["testes"]
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
 
 volumes:
   pgdata:
   uploads:
+  ollama:

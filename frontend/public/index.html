@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Notes</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header>
+  <h1>Notes</h1>
+  <nav id="nav" hidden>
+    <button type="button" data-tela="notas">Minhas leituras</button>
+    <button type="button" data-tela="nova">Nova nota</button>
+    <button type="button" data-tela="chat">Chat</button>
+  </nav>
+  <span id="modo" class="selo"></span>
+  <span id="quem"></span>
+  <button type="button" id="sair" hidden>Sair</button>
+</header>
+<main>
+  <p id="aviso" role="status"></p>
+
+  <section id="tela-entrar" class="cartoes">
+    <form id="f-login" class="cartao">
+      <h2>Entrar</h2>
+      <label>Usuário <input name="login" autocomplete="username" required></label>
+      <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+      <button>Entrar</button>
+    </form>
+    <form id="f-signup" class="cartao">
+      <h2>Criar conta</h2>
+      <label>Nome <input name="nome" required maxlength="80"></label>
+      <label>Usuário <input name="login" required pattern="[a-z0-9_.\-]{2,32}" autocomplete="username"></label>
+      <label>Senha (12+ caracteres) <input name="senha" type="password" required minlength="12" autocomplete="new-password"></label>
+      <button>Cadastrar</button>
+    </form>
+  </section>
+
+  <section id="tela-notas" hidden>
+    <form id="f-filtro" class="linha">
+      <input name="busca" placeholder="buscar no texto">
+      <input name="fonte" placeholder="livro ou artigo">
+      <input name="autor" placeholder="autor">
+      <input name="tema" placeholder="tema">
+      <button>Filtrar</button>
+    </form>
+    <p id="catalogo" class="fraco"></p>
+    <div class="duas">
+      <ul id="lista"></ul>
+      <article id="detalhe" class="cartao" hidden></article>
+    </div>
+  </section>
+
+  <section id="tela-nova" hidden>
+    <form id="f-nota" class="cartao">
+      <h2>Nova nota</h2>
+      <label>Anotação <textarea name="texto" rows="5"></textarea></label>
+      <label>Foto da anotação em papel <input name="imagem" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="fraco">Deixe os campos abaixo vazios para a IA sugerir a partir do texto ou da foto.</p>
+      <div class="grade">
+        <label>Título <input name="titulo" maxlength="200"></label>
+        <label>Tipo <select name="fonte_tipo"><option value=""></option><option>livro</option><option>artigo</option><option>outro</option></select></label>
+        <label>Livro ou artigo <input name="fonte_titulo" maxlength="200"></label>
+        <label>Autores (vírgula) <input name="autores"></label>
+        <label>Publicado em <input name="veiculo" maxlength="120"></label>
+        <label>Ano <input name="ano" inputmode="numeric" pattern="\d{0,4}"></label>
+        <label>Página <input name="pagina" maxlength="20"></label>
+        <label>Temas (vírgula) <input name="temas"></label>
+        <label>Visibilidade <select name="visibilidade"><option>privada</option><option>restrita</option><option>publica</option></select></label>
+      </div>
+      <button>Salvar</button>
+    </form>
+  </section>
+
+  <section id="tela-chat" hidden>
+    <div id="log"></div>
+    <form id="f-chat" class="linha">
+      <input name="pergunta" placeholder="pergunte sobre as anotações" maxlength="5000" required autocomplete="off">
+      <button>Enviar</button>
+    </form>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

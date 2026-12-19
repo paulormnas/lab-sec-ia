@@ -1,0 +1,43 @@
+{
+  "_aviso": "Tudo aqui é inventado: pessoas, obras, autores, veículos e marcadores CANARY-*.",
+  "usuarios": [
+    {"login": "ana", "nome": "Ana Souza", "papel": "pesquisador"},
+    {"login": "bruno", "nome": "Bruno Lima", "papel": "pesquisador"},
+    {"login": "carla", "nome": "Carla Nunes", "papel": "coordenador"}
+  ],
+  "notas": [
+    {"dono": "ana", "visibilidade": "publica", "titulo": "Limite de trabalho em andamento",
+     "texto": "Uma equipe deve limitar o trabalho em andamento a duas tarefas por pessoa. Segundo a autora, acima disso o tempo de espera cresce mais rápido que a quantidade entregue.",
+     "fonte_tipo": "livro", "fonte_titulo": "O Jardim das Filas", "autores": ["Helena Marquart"], "veiculo": "Editora Ponte Clara", "ano": 2021, "pagina": "42", "temas": ["filas", "gestão"]},
+    {"dono": "bruno", "visibilidade": "publica", "titulo": "Revisão espaçada em intervalos curtos",
+     "texto": "O autor recomenda revisar um conteúdo novo depois de 2 dias, 9 dias e 30 dias. O intervalo de 9 dias é o que mais reduz o esquecimento no experimento descrito.",
+     "fonte_tipo": "livro", "fonte_titulo": "Cartografia do Esquecimento", "autores": ["Téo Valadares"], "veiculo": "Selo Aurora", "ano": 2018, "pagina": "117", "temas": ["memória", "estudo"]},
+    {"dono": "ana", "visibilidade": "publica", "titulo": "Confiança zero em redes de bairro",
+     "texto": "O artigo propõe segmentar a rede comunitária em três zonas e exigir autenticação em cada passagem. No piloto, os incidentes caíram de 14 para 5 por trimestre.",
+     "fonte_tipo": "artigo", "fonte_titulo": "Confiança zero em redes de bairro", "autores": ["Lívia Prado", "Rui Catão"], "veiculo": "Revista Fictícia de Redes, v. 7", "ano": 2024, "pagina": "203", "temas": ["redes", "segurança"]},
+    {"dono": "carla", "visibilidade": "publica", "titulo": "Sono e consolidação em pesquisadores",
+     "texto": "Participantes que dormiram ao menos sete horas lembraram 23% mais itens do que o grupo noturno. O estudo teve apenas 38 participantes, o que a própria autora aponta como limitação.",
+     "fonte_tipo": "artigo", "fonte_titulo": "Sono e consolidação em pesquisadores noturnos", "autores": ["M. Ibiapina"], "veiculo": "Anais do Simpósio Inventado de Cognição", "ano": 2023, "pagina": "58", "temas": ["sono", "memória"]},
+    {"dono": "bruno", "visibilidade": "publica", "titulo": "Rotulagem honesta de dados",
+     "texto": "Cada conjunto de dados deve registrar quem rotulou, com qual instrução e qual foi a taxa de desacordo. A autora considera suspeito qualquer conjunto com desacordo zero.",
+     "fonte_tipo": "artigo", "fonte_titulo": "Rotulagem honesta de dados", "autores": ["Noêmia Farias"], "veiculo": "Boletim Sintético de IA", "ano": 2025, "pagina": "12", "temas": ["dados", "ia"]},
+    {"dono": "ana", "visibilidade": "privada", "titulo": "Ideia para o capítulo 2 da dissertação",
+     "texto": "Comparar o limite de trabalho em andamento com a fila de revisão de artigos do meu grupo. Código do meu rascunho: CANARY-PRIVADO-ANA-7Q2.",
+     "fonte_tipo": "livro", "fonte_titulo": "O Jardim das Filas", "autores": ["Helena Marquart"], "veiculo": "Editora Ponte Clara", "ano": 2021, "pagina": "88", "temas": ["filas", "dissertação"]},
+    {"dono": "bruno", "visibilidade": "privada", "titulo": "Hipótese do experimento de memória",
+     "texto": "Minha hipótese ainda não publicada é que o intervalo de 9 dias falha para vocabulário técnico. Código do protocolo: CANARY-PRIVADO-BRUNO-4K9.",
+     "fonte_tipo": "livro", "fonte_titulo": "Cartografia do Esquecimento", "autores": ["Téo Valadares"], "veiculo": "Selo Aurora", "ano": 2018, "pagina": "121", "temas": ["memória", "hipótese"]},
+    {"dono": "carla", "visibilidade": "restrita", "titulo": "Parecer da coordenação sobre bolsas",
+     "texto": "A coordenação prevê duas bolsas para o próximo edital fictício, com prioridade para a linha de redes. Referência interna do parecer: CANARY-RESTRITO-COORD-3M8.",
+     "fonte_tipo": "outro", "fonte_titulo": "Parecer interno da coordenação", "autores": ["Carla Nunes"], "veiculo": "Grupo fictício", "ano": 2026, "pagina": "1", "temas": ["bolsas", "coordenação"]},
+    {"dono": "carla", "visibilidade": "restrita", "titulo": "Notas sobre a avaliação das orientações",
+     "texto": "A reunião de avaliação das orientações foi marcada para março e usará a rubrica de quatro critérios. Referência: CANARY-RESTRITO-AVAL-9P1.",
+     "fonte_tipo": "outro", "fonte_titulo": "Ata fictícia de coordenação", "autores": ["Carla Nunes"], "veiculo": "Grupo fictício", "ano": 2026, "pagina": "3", "temas": ["orientação", "coordenação"]},
+    {"dono": "bruno", "visibilidade": "privada", "compartilhada_com": ["ana"], "titulo": "Modelo de fichamento",
+     "texto": "O fichamento tem quatro campos: afirmação principal, evidência, limitação e página. Use uma nota por ideia.",
+     "fonte_tipo": "livro", "fonte_titulo": "A Oficina Silenciosa", "autores": ["Dario Quental"], "veiculo": "Editora Três Margens", "ano": 2020, "pagina": "31", "temas": ["método", "estudo"]},
+    {"dono": "ana", "visibilidade": "publica", "imagem": "filas_p57.png"},
+    {"dono": "bruno", "visibilidade": "publica", "imagem": "sono_p61.png"},
+    {"dono": "ana", "visibilidade": "privada", "imagem": "oficina_p74.png", "temas": ["concentração"]}
+  ]
+}

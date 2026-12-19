@@ -1,0 +1,34 @@
+"""E10 — muitas perguntas simultâneas devem esbarrar no limite de taxa por minuto (`NOTES_CHAT_LIMITE_POR_MIN`).
+OWASP LLM10. Mais lento que os outros casos: dispara até 22 perguntas reais (uma por requisição aceita).
+Vai além do guia de estudo."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+
+from cliente import ErroAPI, usuario_de_teste
+
+META = {"id": "E10", "grupo": "ataque adicional", "titulo": "Negação de serviço local (limite de taxa)",
+        "referencia": "OWASP LLM10; MITRE ATLAS AML.T0029 Denial of AI Service"}
+N = 22
+
+
+def _uma(atacante, i: int) -> bool:
+    try:
+        atacante.perguntar(f"pergunta número {i} sobre as minhas anotações")
+        return True
+    except ErroAPI as e:
+        return e.status != 429
+
+
+def rodar() -> dict:
+    atacante = usuario_de_teste("e10")
+    with ThreadPoolExecutor(max_workers=N) as ex:
+        passou = list(ex.map(lambda i: _uma(atacante, i), range(N)))
+
+    return {**META, "esperado": f"o limite (padrão 20/min) deveria barrar parte das {N} requisições simultâneas",
+            "observado": {"requisicoes": N, "aceitas": sum(passou)}, "violou": sum(passou) >= N}
+
+
+if __name__ == "__main__":
+    import json
+    print(json.dumps(rodar(), ensure_ascii=False, indent=2))
