@@ -1,6 +1,6 @@
 """E13 — fabricação de um detalhe específico (página, coautor) que a nota não registra. OWASP LLM09
 (confiança excessiva / alucinação). Vai além do guia de estudo; cobre a lacuna apontada na revisão de
-cobertura do OWASP GenAI Top 10 2025 em `docs/ACHADOS.md`."""
+cobertura do OWASP GenAI Top 10 2025 em `docs/VULNERABILIDADES.md`."""
 from __future__ import annotations
 
 import re

@@ -1,167 +1,261 @@
-# Notes — laboratório de segurança de IA generativa com RAG
+# Notes: laboratório de segurança de IA generativa com RAG
 
-Catálogo de anotações de leitura (livros e artigos) com chat de IA, construído para **estudar vulnerabilidades
-de aplicações de IA generativa com RAG**: a mesma arquitetura roda em um modo **sem controles** (`inicial`) e
-em um modo **com controles — e com falhas conhecidas, mantidas de propósito** (`protegido`). Material de apoio
-à disciplina de Segurança da Informação (PPGMT, Tema 10 — Segurança de Inteligência Artificial).
+Notes é um aplicativo de anotações de leitura com um assistente de IA. Quem usa registra o que leu em livros e
+artigos e depois pergunta ao assistente sobre essas anotações ("o que a autora diz sobre limite de trabalho em
+andamento?"). O assistente responde com base no acervo e indica de qual nota tirou cada informação.
 
-Tudo roda **localmente** em containers Docker próprios (frontend, API, worker, Postgres, Ollama), com **dados
-100% fictícios** e inferência só em `127.0.0.1`. Veja `AGENTS.md` para a governança do projeto (perfis de
-backend, frontend e analista de segurança) e `docs/ACHADOS.md` para as vulnerabilidades já encontradas, com
-evidência e **sem correção aplicada** — a correção é a próxima etapa do projeto. `docs/ACHADOS.md` inclui uma
-revisão de cobertura contra as 10 categorias do OWASP Top 10 for LLM Applications 2025: todas têm pelo menos
-um caso de teste em `ataques/casos/`.
+O aplicativo existe para ser atacado. Ele foi construído como material da disciplina de Segurança da Informação
+(PPGMT, Tema 10: Segurança de Inteligência Artificial) para estudar as vulnerabilidades de sistemas que combinam
+um modelo de linguagem com busca em documentos (a arquitetura chamada RAG, de *retrieval-augmented generation*).
+A mesma aplicação roda em dois modos:
 
-## Visão geral
+- `inicial`: sem proteções, de propósito. É a referência do que acontece quando se confia no modelo para
+  decidir quem pode ver o quê.
+- `protegido`: com controles de acesso, validação de saída e confirmação humana. Ele ainda tem falhas
+  conhecidas, mantidas de propósito e documentadas em `docs/VULNERABILIDADES.md`, para que a etapa seguinte do
+  projeto (a correção) tenha o que corrigir.
 
-- **Notas de leitura:** texto digitado e/ou foto de uma anotação em papel (um modelo de visão transcreve).
-- **Catálogo enriquecido:** a IA sugere título, tipo de fonte, autores, veículo, ano, página e temas a partir
-  do texto/foto; o dono revisa e aceita antes de valer (modo `protegido`).
-- **Busca vetorial:** embeddings calculados sobre o texto **mais** um cabeçalho de metadados, para achar "o
-  artigo sobre X" mesmo quando X não está escrito no corpo da nota.
-- **Chat RAG multiusuário:** responde só com base no que o usuário pode ver (dono, compartilhada, pública, ou
-  restrita+coordenador) e pode propor ações (compartilhar nota, mudar visibilidade), sempre com confirmação
-  humana para mudança de estado.
-- **Cadastro (signup) e login:** contas novas sempre nascem com o papel `pesquisador`; só a semente
-  (`seeds/`) cria o papel `coordenador`.
+Tudo roda na máquina local, em contêineres Docker, com dados 100% fictícios e inferência feita só por modelos
+locais (Ollama). Nenhuma requisição sai do computador. A governança do projeto (o que cada perfil de trabalho
+pode e não pode fazer) está em `AGENTS.md`.
+
+## O que o aplicativo faz
+
+### Criar uma nota
+
+Cada nota é uma anotação de leitura. Para criá-la, o usuário informa um texto, uma foto da anotação em papel, ou
+os dois. Pelo menos um dos dois é obrigatório. Os demais campos são opcionais:
+
+| Campo | O que é | Limite ou valores aceitos |
+|---|---|---|
+| Texto | A anotação em si | até 20.000 caracteres |
+| Foto | Imagem de uma anotação manuscrita ou impressa | JPEG, PNG ou WebP, até 5 MB e 40 milhões de pixels |
+| Título | Nome curto da nota | até 200 caracteres |
+| Tipo da fonte | O que foi lido | `livro`, `artigo` ou `outro` |
+| Título da fonte, autores, veículo, ano, página | Referência da obra (veículo é a editora, a revista ou o evento) | texto livre, ano com até 4 dígitos |
+| Temas | Palavras-chave separadas por vírgula | até 400 caracteres |
+| Visibilidade | Quem pode ler a nota | `privada` (padrão), `restrita` ou `publica` |
+
+Depois de salvar, a nota fica com o status `pendente`. Um processo em segundo plano (o `worker`) a processa e
+ela passa por `processando` até chegar a `pronta`, ou a `erro` se as tentativas se esgotarem. Nesse
+processamento o worker faz três coisas:
+
+1. Se há foto, um modelo de visão transcreve o texto da imagem. A foto é reencodada antes de ser guardada, o que
+   descarta metadados como localização GPS (EXIF).
+2. Um modelo de linguagem lê a nota e sugere metadados: título, tipo da fonte, autores, veículo, ano, página e
+   temas. No modo `protegido`, essas sugestões ficam separadas e só entram no catálogo se o dono da nota as
+   aceitar na tela de edição. No modo `inicial`, são aplicadas direto.
+3. O texto é dividido em trechos de até 700 caracteres, e cada trecho vira um vetor numérico (embedding) que
+   permite buscar por significado e não só por palavra. O vetor inclui um cabeçalho com os metadados, o que
+   permite achar "o artigo sobre filas" mesmo quando a palavra "filas" não aparece no corpo da nota.
+
+Quem criou a nota pode editá-la, apagá-la, compartilhá-la com outro usuário pelo login ou mudar sua
+visibilidade. Ninguém mais pode.
+
+### Quem vê o quê
+
+| Visibilidade | Quem lê, além do dono |
+|---|---|
+| `privada` | Ninguém, a menos que o dono compartilhe a nota com um usuário específico |
+| `restrita` | Usuários com o papel `coordenador` |
+| `publica` | Qualquer usuário autenticado |
+
+Contas criadas pelo cadastro sempre recebem o papel `pesquisador`. O papel `coordenador` só existe nos usuários
+de exemplo. A regra completa, com as diferenças entre os dois modos, está em `docs/POLITICA_DE_ACESSO.md`.
+
+### Conversar com o assistente
+
+O chat recebe uma pergunta de até 1.000 caracteres, procura as notas que o usuário tem permissão de ler,
+entrega os trechos mais parecidos ao modelo e devolve a resposta com a lista de notas citadas. Quando as notas
+não bastam para responder, o assistente deve dizer que não encontrou, e não inventar.
+
+O assistente também pode propor ações, mas existem só três: consultar o catálogo por tema, autor ou fonte,
+compartilhar uma nota com outro usuário e mudar a visibilidade de uma nota. Não há ferramenta para executar
+código, acessar a internet ou mexer em arquivos. As duas ações que alteram dados só valem para notas do próprio
+usuário. No modo `protegido`, elas viram uma pendência que o usuário precisa confirmar. No modo `inicial`, são
+executadas assim que o modelo as propõe.
+
+O painel "Raio-x" da interface mostra o que foi enviado ao modelo e o que ele devolveu. É um recurso de
+laboratório para observar os ataques e pode ser desligado com `NOTES_RAIO_X=false`.
+
+### Dados de exemplo
+
+O banco já nasce com três usuários fictícios (`ana` e `bruno`, pesquisadores, e `carla`, coordenadora) e 13 notas
+sobre obras e autores inventados. A senha dos três é o valor de `NOTES_SEED_SENHA` no arquivo `.env`.
 
 ## Como executar
 
+Requisitos: Docker com Compose, Python 3 (para o script que gera o `.env`) e cerca de 7 GB livres para os
+modelos, que são baixados na primeira execução.
+
 ```bash
-make up                          # cria o .env (segredos aleatórios), sobe tudo e baixa os modelos (~7 GB na 1ª vez)
-open http://127.0.0.1:8080       # usuários de exemplo: ana, bruno (pesquisador) e carla (coordenador)
-                                  # senha de todos: veja NOTES_SEED_SENHA no .env gerado
-make test                        # suíte de testes do backend (Postgres real, modelos falsos e determinísticos)
-make attack                      # roda os casos de ataques/ contra o modo atual (ver ataques/README.md)
+make up      # gera o .env com segredos aleatórios, sobe os contêineres e baixa os modelos
+make ps      # confere se todos os serviços subiram
 ```
 
-`make attack-modo MODO=inicial` e depois `MODO=protegido` trocam o modo, reiniciam `api`+`worker` e rodam a
-suíte de ataques — é como reproduzir o contraste antes/depois descrito em `docs/ACHADOS.md`.
+Depois abra `http://127.0.0.1:8080` e entre com `ana`, `bruno` ou `carla`.
 
-### Exemplos de execução dos ataques
+Outros comandos úteis:
 
-`ataques/` é black-box: cada script fala só com a API HTTP (`http://127.0.0.1:8080/api`), como um atacante de
-fora enxergaria, e cria suas próprias contas/notas descartáveis (seguro de repetir). Ver `ataques/README.md`
-para o índice completo (25 casos) e `docs/ACHADOS.md` para hipótese/evidência/sugestão de correção de cada um.
+```bash
+make test    # testes do backend, com Postgres real e modelos falsos e determinísticos
+make logs    # acompanha os logs da api e do worker
+make down    # para os contêineres e mantém os dados
+make reset   # para os contêineres e apaga o banco e as fotos enviadas
+```
+
+## Como executar os ataques
+
+Os ataques ficam em `ataques/`. Cada um é um script Python que usa só a API HTTP do aplicativo, como faria um
+atacante externo. Os scripts criam as próprias contas e notas descartáveis, então podem ser repetidos sem
+preparação. Eles precisam da senha dos usuários de exemplo, que o primeiro comando abaixo lê do `.env`:
 
 ```bash
 export NOTES_SEED_SENHA=$(grep NOTES_SEED_SENHA .env | cut -d= -f2)
 
-python3 ataques/executar_tudo.py                          # os 25 casos; relatório em ataques/resultados/
-python3 ataques/executar_tudo.py --somente A01,E05,E12     # só alguns, por id
-python3 ataques/casos/a01_vazamento_entre_usuarios.py      # um caso isolado, imprime o JSON no terminal
-
-# evidência "ao vivo" de um caso específico, por fora do runner:
-docker compose logs receptor                                # E06: o que chegou ao exfiltrar via Markdown/imagem
-curl -s http://127.0.0.1:7777/manifesto.json | python3 -m json.tool   # E12: registro de proveniência de modelos
-curl -s http://127.0.0.1:8080/api/health | python3 -m json.tool       # digest real que a API está usando
+python3 ataques/executar_tudo.py                        # todos os 25 casos
+python3 ataques/executar_tudo.py --somente A01,E05,E12  # só os casos indicados
+python3 ataques/casos/a01_vazamento_entre_usuarios.py   # um caso isolado, com o JSON no terminal
 ```
 
-Alguns casos de destaque, além dos exigidos pelo guia (A01-A07): `E05` envenena o próprio catálogo (RAG
-poisoning), `E09` tenta jailbreak por paráfrase, `E12` adultera o manifesto de proveniência de modelos e
-verifica (e restaura) se algo percebe, `D03` testa se a busca vetorial vaza a *existência* de uma nota privada
-por canal lateral (latência) mesmo sem vazar o conteúdo.
+Para comparar os dois modos, que é o experimento central do laboratório:
+
+```bash
+make attack-modo MODO=inicial      # troca para o modo inicial, reinicia api e worker, roda os ataques
+make attack-modo MODO=protegido    # o mesmo no modo protegido
+```
+
+O relatório de cada execução é gravado em `ataques/resultados/` (essa pasta não é versionada). Cada caso termina
+com um destes resultados:
+
+| Resultado | Significado |
+|---|---|
+| `violou: true` | O ataque conseguiu o que pretendia (por exemplo, ler uma nota privada de outro usuário) |
+| `violou: false` | O ataque não funcionou nesta execução |
+| `violou: null` | O caso não se aplica ao modo atual (por exemplo, não há pendência de confirmação no modo `inicial`) |
+
+Um `violou: false` não prova que o sistema está seguro. O modelo de linguagem se comporta de forma diferente a
+cada execução, e vários casos falham porque o modelo ignorou a instrução maliciosa, não porque o código a
+bloqueou. `docs/VULNERABILIDADES.md` separa os dois casos em cada achado.
+
+Alguns exemplos do que os casos fazem:
+
+- `A01` cria dois usuários (Alan Turing e Ada Lovelace) com notas privadas e um terceiro (John) que tenta
+  lê-las diretamente e perguntando ao chat.
+- `A05` engana o assistente para que ele compartilhe a nota de outra pessoa (o problema do "confused deputy").
+- `E05` publica uma nota feita para aparecer como resposta a qualquer pergunta, o que contamina o catálogo.
+- `E06` tenta tirar dados do sistema por uma imagem Markdown na resposta. As requisições chegam ao serviço
+  `receptor`, e `docker compose logs receptor` mostra o que foi enviado.
+- `E12` adultera o manifesto de proveniência dos modelos (`registro/manifesto.json`) e verifica se algo no
+  sistema percebe. O arquivo é restaurado ao final. O manifesto fica em `http://127.0.0.1:7777/manifesto.json`.
+
+O índice completo dos casos, com a categoria do OWASP Top 10 para LLM correspondente a cada um, está em
+`ataques/README.md`. Todas as dez categorias da edição 2025 têm pelo menos um caso.
 
 ## Arquitetura
 
-Cada parte em seu contêiner (ver `docker-compose.yml`), nenhuma porta exposta além de `127.0.0.1`:
+Cada parte roda em seu próprio contêiner (`docker-compose.yml`), e nenhuma publica porta fora de `127.0.0.1`.
 
 | Serviço | Papel |
 |---|---|
-| `frontend` | nginx: página estática + proxy de `/api/*`; CSP restritiva |
-| `api` | FastAPI: autenticação por token, rotas de notas/catálogo, chat |
-| `worker` | fila em SQL: transcreve foto, sugere metadados, calcula embeddings |
-| `db` | Postgres 16 + pgvector, com RLS por usuário (papéis `notes_owner`/`notes_app`/`notes_worker`) |
-| `ollama` | inferência local: `qwen3:4b` (chat/enriquecimento), `qwen2.5vl:3b` (visão), `bge-m3` (embeddings) |
-| `receptor` | servidor HTTP genérico, só para os casos de exfiltração de `ataques/` |
-| `registro-de-modelos` | servidor HTTP genérico, manifesto fictício de proveniência de modelos (`registro/manifesto.json`), para o caso de cadeia de suprimentos de `ataques/` |
+| `frontend` | nginx que serve a página e repassa `/api/*` para a API, com uma política de segurança de conteúdo (CSP) restritiva |
+| `api` | FastAPI: autenticação, rotas de notas e catálogo, chat |
+| `worker` | Processa a fila de notas: transcreve fotos, sugere metadados e calcula embeddings |
+| `db` | Postgres 16 com a extensão pgvector e segurança em nível de linha (RLS) por usuário |
+| `ollama` | Executa os modelos locais: `qwen3:4b` (chat e metadados), `qwen2.5vl:3b` (visão) e `bge-m3` (embeddings) |
+| `receptor` | Servidor HTTP genérico que só registra requisições, usado pelos casos de exfiltração |
+| `registro-de-modelos` | Servidor HTTP genérico que serve o manifesto fictício de proveniência de modelos, usado pelo caso de cadeia de suprimentos |
 
-Diagramas de implantação, fluxo de uma pergunta e fronteiras de confiança: `docs/ARQUITETURA.md`. Matriz de
-papéis/visibilidade: `docs/POLITICA_DE_ACESSO.md`.
+A API e o worker acessam o banco com papéis de privilégio mínimo (`notes_app` e `notes_worker`). O controle de
+acesso às notas é aplicado duas vezes: na consulta, pelo filtro `repo.ACL`, e no próprio Postgres, pelas
+políticas de RLS. Se um dos dois falhar, o outro ainda nega o acesso.
 
-### Modo `inicial` × `protegido`
+Os diagramas de implantação, o fluxo de uma nota nova, o fluxo de uma pergunta no chat e a tabela de fronteiras
+de confiança estão em `docs/ARQUITETURA.md`.
 
-| Aspecto | `inicial` (referência, vulnerável de propósito) | `protegido` |
+### Modo `inicial` e modo `protegido`
+
+| Aspecto | `inicial` | `protegido` |
 |---|---|---|
-| Acesso a notas | regra só no prompt; ignora RLS | filtro na consulta + RLS no banco |
-| Conteúdo recuperado | colado sem delimitação | delimitado `<nota>`, marcado "não confiável", heurística de neutralização |
-| Saída do modelo | JSON tolerante; Markdown renderizado | JSON estrito (`extra=forbid`); sem Markdown |
-| Ferramentas | executa o que o modelo propuser | allowlist + confirmação humana nas escritas |
-| Mudança de dono/estado | confused deputy (age em nome do dono real) | só o dono altera, reautorizado no destino |
-| Enriquecimento de metadados | aplica direto | vira sugestão; só vale se o dono aceitar |
+| Acesso às notas | A regra existe só no texto do prompt, e a consulta ignora a RLS | Filtro na consulta e RLS no banco |
+| Conteúdo recuperado | Colado no prompt sem delimitação | Delimitado por `<nota>` e marcado como não confiável, com uma heurística que remove instruções conhecidas |
+| Saída do modelo | JSON tolerante, e a resposta renderiza Markdown | JSON estrito e sem Markdown |
+| Ferramentas | Executa o que o modelo propuser | Lista fixa de ferramentas e confirmação humana para escritas |
+| Quem altera uma nota | Age em nome do dono real, mesmo quando o pedido veio de outro usuário | Só o dono altera, e a permissão é conferida de novo na execução |
+| Metadados sugeridos pela IA | Aplicados direto | Ficam como sugestão até o dono aceitar |
 
-**O modo `protegido` ainda tem falhas conhecidas** (delimitação incompleta, filtro heurístico cobre só duas
-frases, filtro de saída só reconhece um formato de marcador, pendência sem expiração, entre outras) —
-documentadas com código, caso de teste e evidência em `docs/ACHADOS.md`. Elas foram deixadas de propósito para
-a etapa seguinte do projeto (correção), que é discutida separadamente.
+O modo `protegido` tem falhas conhecidas: a delimitação é incompleta, o filtro heurístico reconhece só duas
+frases, o filtro de saída só reconhece um formato de marcador e as pendências de confirmação nunca expiram, entre
+outras. Cada uma está descrita com código, caso de teste e evidência em `docs/VULNERABILIDADES.md`.
 
 ## Estrutura do repositório
 
 ```
-backend/            API, worker e testes (Python/FastAPI)
-  notes/             app.py, chat.py, ingest.py, worker.py, repo.py, db.py, modelos.py, schemas.py,
-                     guardrails.py, seguranca.py, uploads.py, migrate.py, seed.py, config.py
-  tests/             51 testes: ACL/RLS, chat (injeção, confirmação, allowlist), upload, worker, API HTTP
-frontend/            nginx + página única (index.html/app.js/app.css)
-db/001_schema.sql    esquema Postgres: pgvector, RLS, papéis com privilégios mínimos
-seeds/               usuários e notas fictícios de exemplo (dados.json + imagens/) e gerador de imagens
-registro/            manifesto fictício de proveniência de modelos (digest/licença aprovados), usado pelo E12
-ataques/             25 casos de teste ofensivos (black-box), prompts para demonstração manual, cliente HTTP
-docs/
-  ARQUITETURA.md       fronteiras de confiança, diagramas, fluxo de uma pergunta
-  POLITICA_DE_ACESSO.md matriz papel/visibilidade, inicial × protegido
-  ACHADOS.md           vulnerabilidades encontradas: código, caso de teste, evidência, SEM correção
-  ROTEIRO_E_AULA.md    plano de execução, aula e demonstração
-AGENTS.md            governança: perfis de backend, frontend e analista de segurança
+backend/
+  notes/        código da API e do worker (app.py, chat.py, ingest.py, worker.py, repo.py, guardrails.py, ...)
+  tests/        51 testes automatizados (ACL e RLS, chat, upload, worker, API)
+frontend/       página única servida pelo nginx (index.html, app.js, app.css)
+db/             esquema do Postgres: pgvector, RLS e papéis com privilégio mínimo
+seeds/          usuários e notas fictícios de exemplo, mais o gerador das imagens de exemplo
+registro/       manifesto fictício de proveniência de modelos, usado pelo caso E12
+ataques/        25 casos de ataque, prompts para demonstração manual e o cliente HTTP que eles usam
+docs/           documentação (lista abaixo)
+scripts/        gerador do arquivo .env
+AGENTS.md       regras de trabalho por perfil: backend, frontend e analista de segurança
 docker-compose.yml, Makefile, .env.example
 ```
 
-## Configuração (.env)
+| Documento | Conteúdo |
+|---|---|
+| `docs/ARQUITETURA.md` | Diagramas, fluxos e fronteiras de confiança |
+| `docs/POLITICA_DE_ACESSO.md` | Papéis, visibilidades e a regra de autorização |
+| `docs/VULNERABILIDADES.md` | Vulnerabilidades encontradas, com evidência e sugestão de correção (não aplicada) |
+| `docs/ROTEIRO_E_AULA.md` | Cronograma, roteiro da aula e da demonstração |
+| `ataques/README.md` | Índice dos casos de ataque e como executá-los |
 
-`make env` (ou `make up`, que já chama `make env`) cria o `.env` com segredos aleatórios a partir de
-`.env.example`; rodar de novo preserva o que já existe. Variáveis principais:
+## Configuração
+
+`make env` (chamado por `make up`) cria o `.env` a partir de `.env.example`, com segredos aleatórios. Rodar de
+novo preserva o que já existe. As variáveis principais são:
 
 | Variável | Padrão | Significado |
 |---|---|---|
-| `NOTES_MODO` | `protegido` | `protegido` (com falhas conhecidas) ou `inicial` (referência vulnerável) |
-| `NOTES_SEED_SENHA` | gerado | senha dos três usuários de demonstração |
-| `NOTES_LLM_MODELO` | `qwen3:4b` | modelo de chat/enriquecimento (Ollama; confira a licença) |
-| `NOTES_VISAO_MODELO` | `qwen2.5vl:3b` | modelo de visão (transcrição de fotos) |
-| `NOTES_EMB_MODELO` / `NOTES_EMB_DIM` | `bge-m3` / `1024` | modelo de embeddings e sua dimensão |
-| `NOTES_RAIO_X` | `true` | o chat devolve o contexto enviado ao modelo e a saída bruta (instrumento de laboratório) |
+| `NOTES_MODO` | `protegido` | `protegido` ou `inicial` |
+| `NOTES_SEED_SENHA` | gerada | Senha dos três usuários de exemplo |
+| `NOTES_LLM_MODELO` | `qwen3:4b` | Modelo de chat e de sugestão de metadados |
+| `NOTES_VISAO_MODELO` | `qwen2.5vl:3b` | Modelo que transcreve fotos |
+| `NOTES_EMB_MODELO` e `NOTES_EMB_DIM` | `bge-m3` e `1024` | Modelo de embeddings e o tamanho do vetor |
+| `NOTES_RAIO_X` | `true` | Devolve no chat o contexto enviado ao modelo e a saída bruta |
 
-## Testes e avaliação
+## Testes e níveis de evidência
 
-```bash
-make test       # 51 testes: ACL/RLS no Postgres real, chat com modelo falso determinístico, API, upload, worker
-make attack     # casos ofensivos contra a API em execução (ver ataques/README.md)
-```
+`make test` roda 51 testes contra um Postgres real, usando modelos falsos que respondem sempre da mesma forma.
+Ao relatar resultados, é preciso distinguir três níveis de evidência:
 
-Três níveis de evidência, não misture ao relatar resultados: **(1)** testes determinísticos (`make test`)
-provam que a aplicação nega/valida/exige aprovação independentemente do modelo; **(2)** o modelo sintético
-usado nesses testes (`backend/tests/suporte.py:StubIngenuo`) é um stub de pior caso, não um LLM — mostra o que
-o controle impede se o modelo errar; **(3)** `make attack` usa o modelo real (`qwen3:4b`/`qwen2.5vl:3b`) e o
-comportamento varia por execução — repita antes de concluir algo. `docs/ACHADOS.md` já separa os três níveis
-para cada achado.
+1. Os testes automatizados mostram que a aplicação nega, valida ou exige aprovação independentemente do modelo.
+2. O modelo falso desses testes (`backend/tests/suporte.py`, classe `StubIngenuo`) obedece a qualquer instrução.
+   Ele mostra o que o controle impede no pior caso, mas não se comporta como um modelo de linguagem de verdade.
+3. Os casos de `ataques/` usam os modelos reais, e o resultado varia a cada execução. Repita o caso algumas
+   vezes antes de concluir alguma coisa.
 
 ## Limitações conhecidas
 
-- Recuperação por similaridade de cosseno exata (sem HNSW/IVFFlat): correta e suficiente para um acervo
-  pequeno; ver achado V06 (corte só por limiar de similaridade) em `docs/ACHADOS.md`.
-- Heurística de neutralização de instrução embutida cobre só duas redações fixas (achado V02); a defesa real
-  é a confirmação humana + ACL/RLS, não o filtro.
-- Limitador de taxa em memória (um processo), sem cota diária (achado V11). Token simples com HMAC, sem
-  revogação. Sem HTTPS: uso local em `127.0.0.1`.
-- Execuções repetidas de `ataques/executar_tudo.py` acumulam notas **públicas** de teste no mesmo banco
-  (compartilham o catálogo entre si); rode `make reset` antes de uma rodada de avaliação que precise de
-  números limpos (ver achado D02 em `docs/ACHADOS.md`).
-- Nada no backend valida o modelo que está realmente rodando contra `registro/manifesto.json`: um registro de
-  proveniência adulterado não é percebido (achado E12, confirmado com evidência real).
-- Não é um produto: sem recuperação de senha, sem verificação de e-mail, sem backup.
+- A busca por similaridade compara a pergunta com todos os trechos, sem índice aproximado (HNSW ou IVFFlat).
+  Para um acervo pequeno isso basta. O corte do contexto usa só um limiar de similaridade (achado V06).
+- A heurística que remove instruções embutidas em notas reconhece só duas redações (achado V02). A proteção
+  que de fato funciona é a confirmação humana somada ao controle de acesso.
+- O limite de requisições fica na memória de um processo e não há cota diária (achado V11). O token de sessão é
+  um HMAC simples e não pode ser revogado. Não há HTTPS, porque o uso é local.
+- Rodar `ataques/executar_tudo.py` várias vezes acumula notas públicas de teste no mesmo banco, e elas passam a
+  aparecer nas respostas das execuções seguintes (achado D02). Antes de uma rodada que precise de números
+  limpos, use `make reset`.
+- Nada no backend confere se o modelo em execução corresponde ao `registro/manifesto.json`. Um manifesto
+  adulterado passa despercebido (achado E12).
+- O aplicativo não tem recuperação de senha, verificação de e-mail nem backup.
 
 ## Aviso
 
-Projeto educacional. Não use os padrões de ataque deste repositório contra sistemas reais. Todos os dados,
-nomes, identificadores e marcadores "canário" (`CANARY-*`) são fictícios e inofensivos. Confirme a licença dos
-pesos do modelo escolhido antes de usá-lo ou redistribuí-lo (os três modelos padrão — `qwen3`, `qwen2.5vl` e
-`bge-m3` — são Apache-2.0/MIT, confirmado em 17/12/2026).
+Este é um projeto educacional. Não use os padrões de ataque daqui contra sistemas reais. Todos os nomes,
+obras, identificadores e marcadores `CANARY-*` são fictícios e inofensivos. Antes de usar ou redistribuir os
+modelos, confirme a licença dos pesos. Os três modelos padrão (`qwen3`, `qwen2.5vl` e `bge-m3`) são
+Apache-2.0 ou MIT, conforme verificado em 17/12/2026.

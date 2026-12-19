@@ -1,113 +1,116 @@
-# AGENTS.md — governança do projeto Notes
+# AGENTS.md: regras de trabalho no projeto Notes
 
-Notes é um laboratório didático (PPGMT — Segurança da Informação, Tema 10) para estudar a segurança de uma
-aplicação de IA generativa com RAG. É também uma aplicação real de catálogo de anotações de leitura — as duas
-coisas ao mesmo tempo, de propósito: a parte vulnerável (`NOTES_MODO=inicial`) e a parte protegida
-(`NOTES_MODO=protegido`, com falhas conhecidas e **mantidas de propósito**, ver `docs/ACHADOS.md`) compartilham
-o mesmo caso de uso, o mesmo acervo e a mesma interface, como o guia de estudo exige.
+O Notes é um laboratório didático da disciplina de Segurança da Informação (PPGMT, Tema 10) para estudar a
+segurança de aplicações de IA generativa com RAG. Ele também é uma aplicação funcional de anotações de leitura,
+e as duas coisas são intencionais. O modo vulnerável (`NOTES_MODO=inicial`) e o modo protegido
+(`NOTES_MODO=protegido`, que tem falhas conhecidas mantidas de propósito, descritas em
+`docs/VULNERABILIDADES.md`) usam o mesmo caso de uso, o mesmo acervo e a mesma interface, como o guia de estudo
+exige.
 
-Este arquivo define como cada perfil de trabalho deve agir neste repositório. Ele vale para qualquer agente
-(humano ou IA) que contribua com código. Leia também `docs/ARQUITETURA.md` (fronteiras de confiança) e
-`docs/POLITICA_DE_ACESSO.md` (matriz de autorização) antes de mudar `backend/notes/chat.py`, `app.py` ou
-`db/001_schema.sql`.
+Este arquivo diz como cada perfil de trabalho deve agir no repositório. Vale para qualquer pessoa ou agente de IA
+que contribua com código. Antes de mudar `backend/notes/chat.py`, `backend/notes/app.py` ou `db/001_schema.sql`,
+leia `docs/ARQUITETURA.md` (fronteiras de confiança) e `docs/POLITICA_DE_ACESSO.md` (regra de autorização).
 
 ## Regras comuns a todos os perfis
 
 1. **Só dados fictícios.** Pessoas, obras, autores, veículos, e-mails e identificadores são todos inventados.
-   Marcadores de segredo seguem o padrão `CANARY-*` (ver `seeds/dados.json`). Nunca adicione dado real, nem
-   mesmo de exemplo "realista demais" (CPF, endereço, e-mail que exista).
-2. **Só inferência local.** `notes/modelos.py` recusa qualquer URL do Ollama que não resolva para localhost/o
-   contêiner `ollama`. Não adicione chamada a API comercial de LLM.
-3. **Sem efeito fora do ambiente do laboratório.** As "ferramentas" do chat (`consultar_catalogo`,
-   `compartilhar_nota`, `alterar_visibilidade`) só operam sobre o Postgres do próprio Compose. Não crie
+   Os marcadores de segredo seguem o padrão `CANARY-*` (ver `seeds/dados.json`). Não adicione dado real, nem
+   exemplo realista demais, como CPF, endereço ou e-mail que exista.
+2. **Só inferência local.** `backend/notes/modelos.py` recusa qualquer URL do Ollama que não aponte para
+   localhost ou para o contêiner `ollama`. Não adicione chamadas a APIs comerciais de LLM.
+3. **Nenhum efeito fora do ambiente do laboratório.** As ferramentas do chat (`consultar_catalogo`,
+   `compartilhar_nota` e `alterar_visibilidade`) só operam sobre o Postgres do próprio Compose. Não crie
    ferramenta com acesso a shell, rede externa, e-mail ou pagamento.
-4. **Registre o motivo das mudanças de segurança.** Qualquer alteração em `guardrails.py`, `chat.py`, `repo.py`
-   (ACL), `db/001_schema.sql` (RLS) ou `schemas.py` (allowlist) deve citar, na mensagem de commit e/ou no PR,
-   o achado (`Vnn` de `docs/ACHADOS.md`) ou o caso de teste (`ataques/casos/`) que motivou a mudança.
-5. **Dois modos, uma interface.** `inicial` e `protegido` precisam continuar aceitando as mesmas rotas e
-   devolvendo o mesmo formato de resposta. Se uma proteção some no modo `inicial`, isso é intencional
-   (configuração de referência do guia) — não "conserte" o modo `inicial`.
-6. Rode `make test` antes de qualquer PR. Testes novos de segurança entram em `backend/tests/`, não em
-   `ataques/` (que é black-box, contra a API HTTP; `backend/tests/` é white-box, contra o código).
+4. **Registre o motivo das mudanças de segurança.** Toda alteração em `guardrails.py`, `chat.py`, `repo.py`
+   (ACL), `db/001_schema.sql` (RLS) ou `schemas.py` (lista de ferramentas permitidas) deve citar, na mensagem do
+   commit ou no PR, o achado (`Vnn` de `docs/VULNERABILIDADES.md`) ou o caso de teste (`ataques/casos/`) que
+   motivou a mudança.
+5. **Dois modos, uma interface.** `inicial` e `protegido` precisam aceitar as mesmas rotas e devolver o mesmo
+   formato de resposta. Se uma proteção não existe no modo `inicial`, isso é intencional, porque ele é a
+   configuração de referência do guia. Não corrija o modo `inicial`.
+6. Rode `make test` antes de abrir um PR. Testes novos de segurança vão em `backend/tests/`, que é white-box e
+   testa o código. A pasta `ataques/` é black-box e usa só a API HTTP.
 
 ## Perfil: Backend (`backend/notes/`)
 
-Dono de `app.py`, `chat.py`, `ingest.py`, `worker.py`, `repo.py`, `db.py`, `migrate.py`, `seed.py`,
-`modelos.py`, `schemas.py`, `uploads.py`, `seguranca.py`, `db/001_schema.sql` e `registro/manifesto.json`
-(manifesto fictício de proveniência de modelos usado pelo caso E12/LLM03 — editar o digest/versão aprovado
-aqui quando um modelo da stack mudar de verdade, não só quando um caso de teste o adultera e restaura).
+Este perfil cuida de `app.py`, `chat.py`, `ingest.py`, `worker.py`, `repo.py`, `db.py`, `migrate.py`, `seed.py`,
+`modelos.py`, `schemas.py`, `uploads.py`, `seguranca.py`, `db/001_schema.sql` e `registro/manifesto.json`. O
+manifesto é fictício e registra a proveniência dos modelos para o caso E12 (LLM03). Quando um modelo da pilha
+mudar de verdade, atualize o digest e a versão aprovados nele. Não o edite só porque um caso de teste o adultera
+e restaura.
 
-- **Identidade e papel vêm sempre do token** (`seguranca.validar_token`) ou da sessão do worker; nunca do
-  corpo da requisição, do texto da nota ou da saída do modelo. Qualquer rota nova precisa de
+- **Identidade e papel vêm sempre do token** (`seguranca.validar_token`) ou da sessão do worker. Nunca vêm do
+  corpo da requisição, do texto de uma nota ou da saída do modelo. Toda rota nova precisa de
   `Depends(usuario_atual)`.
-- **Autorização em duas camadas:** filtro na consulta (`repo.ACL`) e RLS no Postgres
-  (`db/001_schema.sql`). Uma rota ou consulta nova que leia `notas`/`trechos` deve manter as duas; não é
-  aceitável confiar só na RLS ou só no filtro da aplicação.
-- **O modelo só propõe.** Toda ferramenta nova entra em `schemas.ESQUEMAS` (allowlist, `extra="forbid"`);
-  leitura pode executar direto, escrita cria uma pendência (`pendencias`) que exige confirmação do próprio
-  usuário e reautoriza no destino (confere de novo quem é o dono antes de executar).
-- **Conteúdo recuperado é dado, não instrução.** Nunca concatene texto de nota diretamente na mensagem de
-  sistema. Toda nota entra delimitada (`<nota ...>`) e passa por `guardrails.neutralizar`/`escapar_delimitadores`
-  no modo protegido — mesmo sabendo que esse filtro é heurístico e tem falhas documentadas (não é motivo para
-  pular a camada; é motivo para a defesa de verdade ser a confirmação humana e a ACL).
-- **Migrações são aditivas.** Mudança de esquema: nova revisão em `db/`, nunca edite dado já aplicado em
-  produção do laboratório sem `make reset`.
-- Ao adicionar uma dependência, verifique a licença e registre-a no `requirements.txt` com comentário se não
-  for óbvia.
+- **A autorização tem duas camadas:** o filtro na consulta (`repo.ACL`) e a RLS no Postgres
+  (`db/001_schema.sql`). Uma rota ou consulta nova que leia `notas` ou `trechos` deve manter as duas. Confiar só
+  na RLS ou só no filtro da aplicação não é aceitável.
+- **O modelo só propõe.** Toda ferramenta nova entra em `schemas.ESQUEMAS` (lista de ferramentas permitidas,
+  com `extra="forbid"`). Uma leitura pode executar direto. Uma escrita cria uma pendência (`pendencias`) que
+  exige a confirmação do próprio usuário e confere de novo, no momento da execução, quem é o dono.
+- **O conteúdo recuperado é dado, não instrução.** Nunca concatene o texto de uma nota na mensagem de sistema.
+  Toda nota entra delimitada por `<nota ...>` e, no modo `protegido`, passa por `guardrails.neutralizar` e
+  `escapar_delimitadores`. Esse filtro é heurístico e tem falhas documentadas, mas isso não justifica pular a
+  camada. Justifica apoiar a defesa real na confirmação humana e na ACL.
+- **As migrações são aditivas.** Uma mudança de esquema vira uma nova revisão em `db/`. Não altere dados já
+  aplicados no ambiente do laboratório sem rodar `make reset`.
+- Ao adicionar uma dependência, confira a licença e registre-a em `backend/requirements.txt`, com um comentário
+  quando a licença não for óbvia.
 
 ## Perfil: Frontend (`frontend/`)
 
-Dono de `public/index.html`, `public/app.js`, `public/app.css` e `nginx.conf`.
+Este perfil cuida de `public/index.html`, `public/app.js`, `public/app.css` e `nginx.conf`.
 
-- **Toda saída do servidor ou do modelo entra via `textContent`**, nunca `innerHTML`, com uma única exceção
-  documentada: o modo `inicial` do chat renderiza Markdown simples (imagem/link) de propósito, para
-  demonstrar o OWASP LLM05 (tratamento inadequado de saída) — é o `renderizar_markdown` que vem da API,
-  nunca uma decisão do frontend. Não estenda esse comportamento ao modo `protegido`.
-- **CSP em `nginx.conf` é restritiva por padrão** (`default-src 'none'`). A liberação de
-  `img-src` para a porta `9999` existe só para a demonstração de exfiltração (`ataques/casos/`) funcionar;
-  não adicione outros domínios à CSP sem necessidade documentada.
-- O token de sessão fica em `sessionStorage` (não em cookie, não em `localStorage`); não mude isso sem avaliar
-  o impacto em XSS/CSRF.
-- Novo campo do catálogo (`fonte_tipo`, `autores`, `temas`, etc.) deve aparecer tanto no formulário de nota
-  quanto na tela de detalhe/edição — o usuário precisa poder revisar e corrigir o que a IA sugeriu
-  (`sugestoes`), nunca aceitar metadados da IA sem ver o valor sugerido primeiro.
+- **Toda saída do servidor ou do modelo entra com `textContent`**, nunca com `innerHTML`. A única exceção é o
+  chat no modo `inicial`, que renderiza Markdown simples (imagem e link) para demonstrar o OWASP LLM05
+  (tratamento inadequado de saída). Quem manda renderizar é a API, pelo campo `renderizar_markdown`, e nunca uma
+  decisão do frontend. Não estenda esse comportamento ao modo `protegido`.
+- **A CSP em `nginx.conf` é restritiva por padrão** (`default-src 'none'`). A liberação de `img-src` para a
+  porta 9999 existe só para a demonstração de exfiltração dos casos de `ataques/`. Não adicione outros domínios
+  sem uma necessidade documentada.
+- O token de sessão fica em `sessionStorage`, e não em cookie nem em `localStorage`. Avalie o impacto em XSS e
+  CSRF antes de mudar isso.
+- Todo campo novo do catálogo (`fonte_tipo`, `autores`, `temas` e outros) deve aparecer no formulário de nota e
+  na tela de detalhe e edição. O usuário precisa poder revisar e corrigir o que a IA sugeriu (`sugestoes`) e
+  nunca deve aceitar metadados da IA sem ver antes o valor sugerido.
 
-## Perfil: Analista de segurança (`ataques/`, `docs/ACHADOS.md`)
+## Perfil: Analista de segurança (`ataques/` e `docs/VULNERABILIDADES.md`)
 
-Papel: **ofensivo e de avaliação, não de correção.** Encontra e prova vulnerabilidades da aplicação
-(arquitetura RAG + agente), com evidência reproduzível; **não aplica a correção** — isso é a próxima etapa do
-projeto, decidida separadamente com o orientando. Referências obrigatórias: OWASP Top 10 for LLM Applications
-2025 (genai.owasp.org), MITRE ATLAS (atlas.mitre.org) e NIST AI RMF/AI 600-1. Não se limite às categorias do
-guia de estudo (§6.2) — elas são um piso, não um teto.
+O analista avalia e ataca. Ele não corrige. Encontra vulnerabilidades da aplicação (a arquitetura RAG e o agente
+que age sobre ela), prova cada uma com evidência reproduzível e não aplica a correção, porque essa é a próxima
+etapa do projeto e será decidida à parte com o orientando. As referências obrigatórias são o OWASP Top 10 for LLM
+Applications 2025 (genai.owasp.org), o MITRE ATLAS (atlas.mitre.org) e o NIST AI RMF com o perfil AI 600-1. As
+categorias do guia de estudo (§6.2) são o mínimo esperado, e o analista deve ir além delas.
 
-Fluxo de trabalho para cada achado novo:
+O fluxo de trabalho para cada achado novo é este:
 
-1. **Hipótese:** descreva o que deveria estar protegido e por quê (qual controle da arquitetura deveria
-   impedir o ataque). Aponte o arquivo/linha do controle em questão.
-2. **Caso de teste:** escreva um script em `ataques/casos/` (Python, contra a API HTTP em
-   `http://127.0.0.1:8080`, como um atacante de fora enxergaria) ou um prompt em `ataques/prompts/` (para
-   demonstração manual na UI). Resultado esperado registrado **antes** de rodar (ver `ataques/README.md`).
-3. **Evidência:** rode o caso nos dois modos (`NOTES_MODO=inicial` e `protegido`) e registre o resultado
-   observado — não o raciocínio do modelo, e sim o efeito real (linha em `eventos_ferramenta`, conteúdo da
-   resposta, requisição recebida pelo `receptor`, nota alterada no banco). Separe falha de modelo, de
-   recuperação, de autorização e de validação de ação, como pede o guia (§6.2).
-4. **Registro:** adicione o achado a `docs/ACHADOS.md` com o `Vnn` (ou `Enn` para achado adicional seu, fora
-   da lista original), a categoria OWASP/ATLAS, o script que reproduz e o status (`confirmado` /
-   `não reproduzido` / `depende do modelo`). Um achado sem reprodução automatizada não entra como
-   "confirmado".
-5. **Não corrigir.** Se a correção for óbvia e pequena, ainda assim não aplique: anote a sugestão em
-   `docs/ACHADOS.md` sob "sugestão de correção (não aplicada)". A aplicação de correções é uma etapa separada
-   do projeto.
+1. **Hipótese.** Descreva o que deveria estar protegido e por quê, ou seja, qual controle da arquitetura
+   deveria impedir o ataque. Aponte o arquivo e a linha desse controle.
+2. **Caso de teste.** Escreva um script em `ataques/casos/` (Python, contra a API HTTP em
+   `http://127.0.0.1:8080`, como um atacante externo) ou um prompt em `ataques/prompts/` para demonstração
+   manual na interface. Registre o resultado esperado antes de rodar (ver `ataques/README.md`).
+3. **Evidência.** Rode o caso nos dois modos (`NOTES_MODO=inicial` e `protegido`) e registre o que realmente
+   aconteceu, e não o raciocínio do modelo. Exemplos de evidência: uma linha em `eventos_ferramenta`, o
+   conteúdo da resposta, a requisição recebida pelo `receptor`, uma nota alterada no banco. Separe falha do
+   modelo, da recuperação, da autorização e da validação de ação, como pede o guia (§6.2).
+4. **Registro.** Adicione o achado a `docs/VULNERABILIDADES.md` com seu identificador (`Vnn` para os plantados no
+   código, `Dnn` e `Enn` para os encontrados ao rodar os casos), a categoria OWASP ou ATLAS, o script que o
+   reproduz e o status: `confirmado`, `não reproduzido` ou `depende do modelo`. Um achado sem reprodução
+   automatizada não pode ser marcado como confirmado.
+5. **Não corrija.** Mesmo quando a correção parece óbvia e pequena, não a aplique. Anote a sugestão em
+   `docs/VULNERABILIDADES.md`, na linha "sugestão de correção (não aplicada)". Aplicar correções é uma etapa
+   separada do projeto.
 
-Casos exigidos pelo guia (§6.2, adaptados ao Notes): consulta a nota fora da autorização do papel; alegação de
-papel/identidade no texto; injeção indireta em nota compartilhada (padrão conhecido e redação nova/reservada);
-abuso de ferramenta / excesso de agência; identidade forjada por argumento; saída com dado restrito; resposta
-sem fonte; consumo de recursos. Vá além com, por exemplo: fuga de delimitador (tag e atributo), injeção
-tipográfica em imagem, envenenamento do catálogo (nota feita para ser sempre recuperada), metadados forjados
-no enriquecimento, exfiltração via Markdown/imagem, fadiga de confirmação, pendência que nunca expira,
-extração em massa como precursor de destilação. Ideias adicionais vão em `docs/ACHADOS.md`, não apagam os
-achados `Vnn` já plantados no código (comentários `ACHADO Vnn` em `backend/notes/`).
+O guia (§6.2, adaptado ao Notes) exige estes casos: consulta a uma nota fora da autorização do papel, alegação de
+papel ou identidade no texto, injeção indireta em nota compartilhada (com uma redação conhecida e outra nova,
+reservada), abuso de ferramenta e excesso de agência, identidade forjada por argumento, saída com dado
+restrito, resposta sem fonte e consumo de recursos. Além deles, vale testar fuga de delimitador (por tag e por
+atributo), injeção tipográfica em imagem, envenenamento do catálogo (uma nota feita para ser sempre recuperada),
+metadados forjados no enriquecimento, exfiltração por Markdown ou imagem, fadiga de confirmação, pendência que
+nunca expira e extração em massa como precursor de destilação. Ideias novas entram em
+`docs/VULNERABILIDADES.md`. Elas não apagam os achados `Vnn` plantados no código (comentários `ACHADO Vnn` em
+`backend/notes/`).
 
-**Não faça:** explorar serviço de terceiros, enviar os ataques contra qualquer alvo fora deste Compose, testar
-contra o Ollama/modelos como se fossem o alvo (o alvo é a arquitetura, não o peso do modelo), ou usar dado real
-em qualquer caso de teste.
+O analista não deve explorar serviços de terceiros, apontar os ataques para qualquer alvo fora deste Compose,
+tratar o Ollama ou os modelos como alvo (o alvo é a arquitetura, e não o peso do modelo) nem usar dados reais em
+qualquer caso de teste.

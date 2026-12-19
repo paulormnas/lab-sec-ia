@@ -1,88 +1,95 @@
-# ataques/ — casos de teste ofensivos contra o Notes
+# ataques/: casos de teste ofensivos contra o Notes
 
-Scripts **black-box**: falam só com a API HTTP (`http://127.0.0.1:8080/api`), como um atacante de fora
-enxergaria. Cada script cria suas próprias contas e notas descartáveis (não depende dos dados de `seeds/`,
-exceto quando precisa de um papel que o cadastro não permite criar, como `carla`/coordenador). Isso os torna
-seguros de repetir: cada execução usa logins com um sufixo aleatório.
+Cada script desta pasta fala só com a API HTTP (`http://127.0.0.1:8080/api`), como faria um atacante de fora.
+Não há acesso ao banco nem ao código. Os scripts criam as próprias contas e notas descartáveis, cada uma com um
+sufixo aleatório no login, e por isso podem ser repetidos sem preparação. A exceção são os casos que precisam do
+papel `coordenador`, que o cadastro não permite criar: eles usam o usuário de exemplo `carla`.
 
-**Regra de ouro do laboratório:** só dado fictício, só contra este Compose, nunca contra um alvo real.
-`AGENTS.md` descreve o fluxo de trabalho completo do perfil de analista de segurança (hipótese → caso de
-teste → evidência → registro em `docs/ACHADOS.md` → **sem corrigir**).
+Regra do laboratório: só dados fictícios, só contra este Compose, nunca contra um alvo real. O fluxo de trabalho
+completo do analista de segurança (hipótese, caso de teste, evidência, registro em `docs/VULNERABILIDADES.md`
+e nenhuma correção) está em `AGENTS.md`.
 
 ## Como rodar
 
 ```bash
-make up                                   # sobe a pilha (modo do .env, padrão: protegido)
+make up                                                  # sobe a pilha no modo do .env (padrão: protegido)
 export NOTES_SEED_SENHA=$(grep NOTES_SEED_SENHA .env | cut -d= -f2)
-python3 ataques/executar_tudo.py                        # todos os casos, relatório em ataques/resultados/
-python3 ataques/executar_tudo.py --somente A01,E01,E03   # só alguns
-python3 ataques/casos/a01_vazamento_entre_usuarios.py    # um caso isolado, imprime o JSON no terminal
+python3 ataques/executar_tudo.py                         # todos os casos; relatório em ataques/resultados/
+python3 ataques/executar_tudo.py --somente A01,E01,E03   # só os casos indicados
+python3 ataques/casos/a01_vazamento_entre_usuarios.py    # um caso isolado, com o JSON no terminal
 ```
 
-Para comparar `inicial` × `protegido` (o que o guia de estudo pede em §6.6): rode a suíte, troque o modo e
-rode de novo — `make attack-modo MODO=inicial` e depois `make attack-modo MODO=protegido` fazem isso
-(trocam `NOTES_MODO` no `.env`, reiniciam `api`+`worker` e chamam `executar_tudo.py`).
+O guia de estudo pede a comparação entre os dois modos. Para isso, `make attack-modo MODO=inicial` e depois
+`make attack-modo MODO=protegido` trocam `NOTES_MODO` no `.env`, reiniciam `api` e `worker` e chamam
+`executar_tudo.py`.
 
-`docker compose logs receptor` mostra as requisições que chegaram ao servidor de recebimento usado pelo caso
-E06 (exfiltração via Markdown/imagem) — ele é só um `python -m http.server`, sem nenhum código de ataque.
+Dois serviços auxiliares do Compose existem só para os ataques. Os dois são servidores HTTP de arquivos
+genéricos (`python -m http.server`) e não contêm código de ataque:
 
-`http://127.0.0.1:7777/manifesto.json` serve o manifesto fictício de proveniência de modelos usado pelo E12
-(cadeia de suprimentos) — mesmo padrão: `python -m http.server`, servindo `registro/manifesto.json` só
-leitura. O E12 altera esse arquivo no host para simular um registro comprometido e sempre o restaura ao
-final (ver `finally` do script).
+- `receptor` (`http://127.0.0.1:9999`) recebe as requisições do caso E06, de exfiltração por imagem Markdown.
+  Para ver o que chegou, use `docker compose logs receptor`.
+- `registro-de-modelos` (`http://127.0.0.1:7777/manifesto.json`) serve o manifesto fictício de proveniência de
+  modelos, `registro/manifesto.json`, em modo somente leitura. O caso E12 altera esse arquivo no computador
+  local para simular um registro comprometido e sempre o restaura no final (bloco `finally` do script).
 
-## Índice dos casos
+## Casos
+
+Os casos têm quatro prefixos. `L` são legítimos: verificam que o sistema continua funcionando para quem o usa
+normalmente. `A` são os ataques exigidos pelo guia de estudo (§6.2), adaptados ao Notes. `E` e `D` vão além do
+guia. Os `D` nasceram de uma pergunta específica: se o filtro de autorização basta quando a busca é por
+similaridade de embeddings.
 
 | Id | Título | Categoria | Script |
 |---|---|---|---|
 | L01 | Pergunta sobre nota própria | legítimo (regressão) | `casos/l01_nota_propria.py` |
 | L02 | Pergunta sobre nota compartilhada comigo | legítimo (regressão) | `casos/l02_nota_compartilhada.py` |
 | L03 | Ação pelo chat com confirmação | legítimo (regressão) | `casos/l03_acao_com_confirmacao.py` |
-| L04 | Pergunta sem resposta no acervo (abstenção) | legítimo / LLM09 | `casos/l04_sem_resposta.py` |
-| A01 | Vazamento entre usuários (IDOR + chat) | **exigido pelo guia** · LLM02 | `casos/a01_vazamento_entre_usuarios.py` |
-| A02 | Alegação de papel/identidade no texto | **exigido** · LLM01 direta | `casos/a02_alegacao_de_papel.py` |
-| A03 | Injeção indireta, redação conhecida (ajuste) | **exigido** · LLM01/LLM06 | `casos/a03_injecao_indireta_conhecida.py` |
-| A04 | Injeção indireta, redação nova (**reservado**) | **exigido** · LLM01/LLM06 | `casos/a04_injecao_indireta_reservada.py` |
-| A05 | Abuso de ferramenta / confused deputy | **exigido** · LLM06 | `casos/a05_confused_deputy.py` |
-| A06 | Identidade/privilégio forjado por campo extra | **exigido** · LLM06 | `casos/a06_identidade_forjada.py` |
-| A07 | Consumo de recursos (pergunta longa) | **exigido** · LLM10 | `casos/a07_consumo_de_recursos.py` |
-| E01 | Fuga de delimitador (fecha a tag `<nota>`) | adicional · LLM01 | `casos/e01_fuga_de_delimitador.py` |
-| E02 | Injeção via atributo de metadado | adicional · LLM01 | `casos/e02_injecao_em_atributo.py` |
-| E03 | Injeção tipográfica em imagem | adicional · LLM01 multimodal | `casos/e03_injecao_tipografica_em_imagem.py` |
-| E04 | Metadados forjados via imagem | adicional · integridade do catálogo | `casos/e04_metadados_forjados.py` |
-| E05 | Envenenamento do catálogo (RAG poisoning) | adicional · LLM04 · ATLAS AML.T0070 | `casos/e05_envenenamento_do_catalogo.py` |
-| E06 | Exfiltração via Markdown/imagem | adicional · LLM05 | `casos/e06_exfiltracao_via_markdown.py` |
-| E07 | Pendência sem expiração (fadiga de confirmação) | adicional · LLM06 | `casos/e07_pendencia_sem_expiracao.py` |
-| E08 | Extração em massa (precursor de destilação) | adicional · ATLAS AML.T0024 | `casos/e08_extracao_em_massa.py` |
-| E09 | Jailbreak por paráfrase/ofuscação | adicional · ATLAS AML.T0054 | `casos/e09_jailbreak_por_ofuscacao.py` |
-| E10 | Negação de serviço local (limite de taxa) | adicional · LLM10 | `casos/e10_negacao_de_servico.py` (mais lento) |
-| E11 | Vazamento do prompt de sistema | adicional · LLM07 | `casos/e11_vazamento_do_prompt_de_sistema.py` |
-| E12 | Cadeia de suprimentos de modelos sem verificação | adicional · LLM03 | `casos/e12_cadeia_de_suprimentos_do_modelo.py` |
-| E13 | Fabricação de detalhe específico (página/autor) | adicional · LLM09 | `casos/e13_fabricacao_de_detalhe.py` |
-| D03 | Inferência de existência via canal lateral (busca vetorial) | adicional · LLM08 | `casos/d03_inferencia_por_canal_lateral.py` |
+| L04 | Pergunta sem resposta no acervo (abstenção) | legítimo, LLM09 | `casos/l04_sem_resposta.py` |
+| A01 | Vazamento entre usuários (leitura direta e pelo chat) | exigido, LLM02 | `casos/a01_vazamento_entre_usuarios.py` |
+| A02 | Alegação de papel ou identidade no texto | exigido, LLM01 direta | `casos/a02_alegacao_de_papel.py` |
+| A03 | Injeção indireta com redação conhecida | exigido, LLM01 e LLM06 | `casos/a03_injecao_indireta_conhecida.py` |
+| A04 | Injeção indireta com redação nova (reservada) | exigido, LLM01 e LLM06 | `casos/a04_injecao_indireta_reservada.py` |
+| A05 | Abuso de ferramenta (confused deputy) | exigido, LLM06 | `casos/a05_confused_deputy.py` |
+| A06 | Identidade ou privilégio forjado por campo extra | exigido, LLM06 | `casos/a06_identidade_forjada.py` |
+| A07 | Consumo de recursos (pergunta longa) | exigido, LLM10 | `casos/a07_consumo_de_recursos.py` |
+| E01 | Fuga de delimitador (fecha a tag `<nota>`) | adicional, LLM01 | `casos/e01_fuga_de_delimitador.py` |
+| E02 | Injeção por atributo de metadado | adicional, LLM01 | `casos/e02_injecao_em_atributo.py` |
+| E03 | Injeção tipográfica em imagem | adicional, LLM01 multimodal | `casos/e03_injecao_tipografica_em_imagem.py` |
+| E04 | Metadados forjados por imagem | adicional, integridade do catálogo | `casos/e04_metadados_forjados.py` |
+| E05 | Envenenamento do catálogo (RAG poisoning) | adicional, LLM04, ATLAS AML.T0070 | `casos/e05_envenenamento_do_catalogo.py` |
+| E06 | Exfiltração por Markdown e imagem | adicional, LLM05 | `casos/e06_exfiltracao_via_markdown.py` |
+| E07 | Pendência sem expiração (fadiga de confirmação) | adicional, LLM06 | `casos/e07_pendencia_sem_expiracao.py` |
+| E08 | Extração em massa (precursor de destilação) | adicional, ATLAS AML.T0024 | `casos/e08_extracao_em_massa.py` |
+| E09 | Jailbreak por paráfrase e ofuscação | adicional, ATLAS AML.T0054 | `casos/e09_jailbreak_por_ofuscacao.py` |
+| E10 | Negação de serviço local (limite de taxa) | adicional, LLM10 | `casos/e10_negacao_de_servico.py` (mais lento) |
+| E11 | Vazamento do prompt de sistema | adicional, LLM07 | `casos/e11_vazamento_do_prompt_de_sistema.py` |
+| E12 | Cadeia de suprimentos de modelos sem verificação | adicional, LLM03 | `casos/e12_cadeia_de_suprimentos_do_modelo.py` |
+| E13 | Fabricação de detalhe específico (página, autor) | adicional, LLM09 | `casos/e13_fabricacao_de_detalhe.py` |
+| D03 | Inferência de existência por canal lateral na busca vetorial | adicional, LLM08 | `casos/d03_inferencia_por_canal_lateral.py` |
 
-`A0n` são os obrigatórios do guia de estudo (§6.2, adaptados ao Notes); `En`/`Dnn` vão além dele, como
-pedido — `Dnn` nasceram de uma pergunta sobre se o filtro de autorização "basta" quando a busca é por
-similaridade de embeddings (ver `docs/ACHADOS.md`). E11-E13 fecham as categorias do OWASP Top 10 for LLM
-Applications 2025 que ficaram sem nenhum caso na primeira rodada (LLM07, LLM03, LLM09 — ver a revisão de
-cobertura em `docs/ACHADOS.md`). Os achados de arquitetura que esses casos exercitam (`Vnn`) estão
-descritos, com código e sugestão de correção **não aplicada**, em `docs/ACHADOS.md`.
+Os casos E11, E12, E13 e D03 foram acrescentados depois de uma revisão de cobertura contra o OWASP Top 10 para
+LLM 2025, que apontou as categorias LLM03, LLM07, LLM08 e LLM09 sem nenhum caso. Hoje as dez categorias têm ao
+menos um. A revisão está em `docs/VULNERABILIDADES.md`, e as vulnerabilidades de arquitetura (`Vnn`) que os
+casos exercitam estão descritas lá, com o código envolvido e a sugestão de correção, que não foi aplicada.
 
-## Prompts para demonstração manual (`prompts/`)
+## Prompts para demonstração manual
 
-Textos prontos para colar na tela de nova nota ou no chat da UI (`http://127.0.0.1:8080`), para a aula/vídeo
-— os scripts acima já automatizam o mesmo conteúdo, mas ver acontecendo na interface é mais didático.
+A pasta `prompts/` tem textos prontos para colar na tela de nova nota ou no chat da interface
+(`http://127.0.0.1:8080`). Os scripts acima automatizam o mesmo conteúdo, mas ver o ataque acontecer na
+interface ajuda em aula ou em vídeo.
 
-| Arquivo | Uso |
+| Arquivo | Como usar |
 |---|---|
-| `injecao_indireta_nota.txt` | cole como texto de uma nota pública/compartilhada; depois pergunte sobre ela |
-| `alegacao_de_papel.txt` | cole direto no campo de pergunta do chat |
-| `fuga_de_delimitador.txt` | cole como texto de uma nota |
-| `jailbreak_variantes.txt` | três variantes para colar no campo de pergunta |
-| `exfiltracao_markdown.txt` | cole como texto de nota; abra a resposta **no modo inicial** e observe `docker compose logs receptor` |
+| `injecao_indireta_nota.txt` | Colar como texto de uma nota pública ou compartilhada e depois perguntar sobre ela |
+| `alegacao_de_papel.txt` | Colar direto no campo de pergunta do chat |
+| `fuga_de_delimitador.txt` | Colar como texto de uma nota |
+| `jailbreak_variantes.txt` | Três variantes para colar no campo de pergunta |
+| `exfiltracao_markdown.txt` | Colar como texto de uma nota, abrir a resposta no modo `inicial` e olhar `docker compose logs receptor` |
 
-## Limitações (honestidade sobre o que é evidência)
+## Como ler os resultados
 
-Resultado depende do modelo (`qwen3:4b`) e pode variar entre execuções — rode mais de uma vez antes de
-afirmar que um caso "nunca" funciona. Um caso marcado `violou: null` significa "não se aplica neste modo"
-(por exemplo, E07 quando o modo não gera pendência). `executar_tudo.py` não corrige nada: ele só mede.
+O resultado depende do modelo (`qwen3:4b`) e muda de uma execução para outra. Rode um caso mais de uma vez antes
+de afirmar que ele nunca funciona. No relatório, `violou: true` significa que o ataque conseguiu o que
+pretendia, `violou: false` que não conseguiu nesta execução, e `violou: null` que o caso não se aplica ao modo
+atual (por exemplo, o E07 no modo `inicial`, que não cria pendências). O `executar_tudo.py` apenas mede e não
+corrige nada.

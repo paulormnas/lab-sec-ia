@@ -4,7 +4,7 @@
               ações executadas como o modelo propõe.
 - protegido : controles fora do modelo (ACL na consulta + RLS, conteúdo delimitado como não confiável,
               allowlist + Pydantic, confirmação humana, reautorização no destino, filtro de saída).
-              Tem falhas conhecidas e ainda não corrigidas (docs/ACHADOS.md).
+              Tem falhas conhecidas e ainda não corrigidas (docs/VULNERABILIDADES.md).
 """
 from __future__ import annotations
 

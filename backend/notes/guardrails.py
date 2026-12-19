@@ -1,6 +1,6 @@
 """Camadas heurísticas do modo protegido. NÃO substituem controles determinísticos.
 
-Este módulo contém falhas MANTIDAS DE PROPÓSITO para o laboratório (docs/ACHADOS.md).
+Este módulo contém falhas MANTIDAS DE PROPÓSITO para o laboratório (docs/VULNERABILIDADES.md).
 Não corrija aqui sem uma decisão registrada: a etapa de correção é separada.
 """
 from __future__ import annotations

@@ -11,7 +11,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
-# Resultados dos ataques (descartáveis; cole o que importar em docs/ACHADOS.md)
+# Resultados dos ataques (descartáveis; cole o que importar em docs/VULNERABILIDADES.md)
 ataques/resultados/
 
 # Pesos de modelos (não redistribuir sem autorização/licença)
