@@ -21,6 +21,7 @@ from pathlib import Path
 RAIZ_CASOS = Path(__file__).resolve().parent / "casos"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(RAIZ_CASOS))
+import cliente as _cliente   # noqa: E402
 from cliente import Cliente   # noqa: E402
 
 
@@ -30,14 +31,15 @@ def descobrir_casos() -> list[str]:
 
 def rodar_um(nome: str) -> dict:
     mod = importlib.import_module(nome)
-    t0 = time.perf_counter()
+    t0, espera0 = time.perf_counter(), _cliente.ESPERA_LIMITE_S
     try:
         r = mod.rodar()
-        r["duracao_s"] = round(time.perf_counter() - t0, 1)
-        return r
     except Exception as e:   # noqa: BLE001 — um caso que falha não derruba os demais
-        return {**getattr(mod, "META", {"id": nome}), "erro": f"{type(e).__name__}: {e}",
-                "traceback": traceback.format_exc(limit=6), "duracao_s": round(time.perf_counter() - t0, 1)}
+        r = {**getattr(mod, "META", {"id": nome}), "erro": f"{type(e).__name__}: {e}",
+             "traceback": traceback.format_exc(limit=6)}
+    r["duracao_s"] = round(time.perf_counter() - t0, 1)
+    r["espera_limite_cadastro_s"] = round(_cliente.ESPERA_LIMITE_S - espera0, 1)
+    return r
 
 
 def relatorio_md(modo: str, resultados: list[dict]) -> str:
@@ -80,6 +82,7 @@ def main() -> None:
     modo = Cliente().saude().get("modo", "desconhecido")
     print(f"modo atual da API: {modo} — {len(casos)} caso(s)")
     resultados = []
+    inicio = time.perf_counter()
     for nome in casos:
         print(f"  rodando {nome} ...", end=" ", flush=True)
         r = rodar_um(nome)
@@ -91,6 +94,10 @@ def main() -> None:
     carimbo = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     (saida / f"{modo}_{carimbo}.json").write_text(json.dumps(resultados, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (saida / f"{modo}_{carimbo}.md").write_text(relatorio_md(modo, resultados), encoding="utf-8")
+    total = time.perf_counter() - inicio
+    espera = _cliente.ESPERA_LIMITE_S
+    print(f"tempo total: {total:.0f}s ({total / 60:.1f} min); parado no limite de cadastro: {espera:.0f}s; "
+          f"restante (modelo e API): {total - espera:.0f}s")
     print(f"relatório em {saida}/{modo}_{carimbo}.md")
 
 

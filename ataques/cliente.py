@@ -19,6 +19,11 @@ BASE = os.environ.get("ATAQUES_URL", "http://127.0.0.1:8080/api")
 SENHA_PADRAO = os.environ.get("NOTES_SEED_SENHA", "")   # lida do .env pelo runner; cada script também aceita por argumento
 
 
+# Segundos que os scripts ficaram parados esperando o limite de cadastro da API (10 contas por minuto) liberar.
+# O runner separa esse tempo do tempo gasto pelo modelo.
+ESPERA_LIMITE_S = 0.0
+
+
 class ErroAPI(RuntimeError):
     def __init__(self, status: int, corpo: str):
         super().__init__(f"HTTP {status}: {corpo[:300]}")
@@ -67,7 +72,18 @@ class Cliente:
 
     # ---------------------------------------------------------------- conta
     def signup(self, login: str, nome: str, senha: str) -> dict:
-        r = self._chamar("POST", "/auth/signup", json_body={"login": login, "nome": nome, "senha": senha})
+        global ESPERA_LIMITE_S
+        for _ in range(24):                       # até ~2 min: o limite de cadastro é por janela de 1 minuto
+            try:
+                r = self._chamar("POST", "/auth/signup", json_body={"login": login, "nome": nome, "senha": senha})
+                break
+            except ErroAPI as e:
+                if e.status != 429:
+                    raise
+                time.sleep(5)
+                ESPERA_LIMITE_S += 5
+        else:
+            raise ErroAPI(429, "limite de cadastro não liberou em 2 minutos")
         self.token, self.eu = r["token"], r["usuario"]
         return r
 

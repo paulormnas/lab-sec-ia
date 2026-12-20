@@ -23,6 +23,14 @@ O guia de estudo pede a comparação entre os dois modos. Para isso, `make attac
 `make attack-modo MODO=protegido` trocam `NOTES_MODO` no `.env`, reiniciam `api` e `worker` e chamam
 `executar_tudo.py`.
 
+A suíte completa leva cerca de 10 a 12 minutos no modo `protegido`, com os modelos carregados do zero. Os casos
+que mais demoram são o E08 (extração em massa, mais de 2 minutos) e o E10 (consumo de recursos, perto de 2
+minutos). O limite de 10 cadastros por minuto da API pode pausar o runner por alguns segundos, e o cliente de
+ataques espera e tenta de novo. O relatório informa o tempo total e a parte parada nessa espera. Em duas rodadas
+seguidas com `OLLAMA_KEEP_ALIVE` de 10 e de 30 minutos, o tempo total ficou próximo (cerca de 630 s contra 581 s nos
+24 casos comparáveis, uma diferença dentro da variação normal entre execuções do modelo). Isso é esperado, porque a
+suíte envia perguntas continuamente e nunca deixa os modelos parados por mais de 10 minutos.
+
 Dois serviços auxiliares do Compose existem só para os ataques. Os dois são servidores HTTP de arquivos
 genéricos (`python -m http.server`) e não contêm código de ataque:
 
