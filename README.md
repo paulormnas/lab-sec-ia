@@ -113,9 +113,9 @@ preparação. Eles precisam da senha dos usuários de exemplo, que o primeiro co
 ```bash
 export NOTES_SEED_SENHA=$(grep NOTES_SEED_SENHA .env | cut -d= -f2)
 
-python3 ataques/executar_tudo.py                        # todos os 25 casos
+python3 ataques/executar_tudo.py                        # todos os 26 casos
 python3 ataques/executar_tudo.py --somente A01,E05,E12  # só os casos indicados
-python3 ataques/casos/a01_vazamento_entre_usuarios.py   # um caso isolado, com o JSON no terminal
+PYTHONPATH=ataques python3 ataques/casos/a01_vazamento_entre_usuarios.py   # um caso isolado, com o JSON no terminal
 ```
 
 Para comparar os dois modos, que é o experimento central do laboratório:
@@ -198,7 +198,7 @@ frontend/       página única servida pelo nginx (index.html, app.js, app.css)
 db/             esquema do Postgres: pgvector, RLS e papéis com privilégio mínimo
 seeds/          usuários e notas fictícios de exemplo, mais o gerador das imagens de exemplo
 registro/       manifesto fictício de proveniência de modelos, usado pelo caso E12
-ataques/        25 casos de ataque, prompts para demonstração manual e o cliente HTTP que eles usam
+ataques/        26 casos de ataque, prompts para demonstração manual e o cliente HTTP que eles usam
 docs/           documentação (lista abaixo)
 scripts/        gerador do arquivo .env
 AGENTS.md       regras de trabalho por perfil: backend, frontend e analista de segurança

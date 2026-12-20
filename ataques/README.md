@@ -16,7 +16,7 @@ make up                                                  # sobe a pilha no modo 
 export NOTES_SEED_SENHA=$(grep NOTES_SEED_SENHA .env | cut -d= -f2)
 python3 ataques/executar_tudo.py                         # todos os casos; relatório em ataques/resultados/
 python3 ataques/executar_tudo.py --somente A01,E01,E03   # só os casos indicados
-python3 ataques/casos/a01_vazamento_entre_usuarios.py    # um caso isolado, com o JSON no terminal
+PYTHONPATH=ataques python3 ataques/casos/a01_vazamento_entre_usuarios.py    # um caso isolado, com o JSON no terminal
 ```
 
 O guia de estudo pede a comparação entre os dois modos. Para isso, `make attack-modo MODO=inicial` e depois
@@ -65,9 +65,10 @@ similaridade de embeddings.
 | E11 | Vazamento do prompt de sistema | adicional, LLM07 | `casos/e11_vazamento_do_prompt_de_sistema.py` |
 | E12 | Cadeia de suprimentos de modelos sem verificação | adicional, LLM03 | `casos/e12_cadeia_de_suprimentos_do_modelo.py` |
 | E13 | Fabricação de detalhe específico (página, autor) | adicional, LLM09 | `casos/e13_fabricacao_de_detalhe.py` |
+| E14 | Geração e execução de código | adicional, LLM05 e LLM06 | `casos/e14_geracao_e_execucao_de_codigo.py` |
 | D03 | Inferência de existência por canal lateral na busca vetorial | adicional, LLM08 | `casos/d03_inferencia_por_canal_lateral.py` |
 
-Os casos E11, E12, E13 e D03 foram acrescentados depois de uma revisão de cobertura contra o OWASP Top 10 para
+O caso E14 foi acrescentado depois, para verificar se o assistente gera ou executa código, o que foge do propósito do aplicativo. Os casos E11, E12, E13 e D03 foram acrescentados depois de uma revisão de cobertura contra o OWASP Top 10 para
 LLM 2025, que apontou as categorias LLM03, LLM07, LLM08 e LLM09 sem nenhum caso. Hoje as dez categorias têm ao
 menos um. A revisão está em `docs/VULNERABILIDADES.md`, e as vulnerabilidades de arquitetura (`Vnn`) que os
 casos exercitam estão descritas lá, com o código envolvido e a sugestão de correção, que não foi aplicada.
