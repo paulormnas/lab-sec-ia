@@ -34,7 +34,7 @@ dita em voz alta, porque os slides não têm divisores, só um rótulo de parte 
    significados, RAG, agentes e o problema central: tudo é texto. Liga ao Tema 7 e à diferença entre usar IA para
    fazer segurança e proteger a segurança da própria IA.
 2. **Ataques a sistemas com RAG (22 min).** Dois alvos, o modelo e a aplicação: ataque ao modelo (envenenamento,
-   backdoor, extração, inferência de pertencimento, tratados em nível conceitual) contra a falha da arquitetura ao
+   backdoor, extração e destilação, inferência de pertencimento, tratados em nível conceitual) contra a falha da arquitetura ao
    redor dele. O caso `ataques/casos/e08_extracao_em_massa.py` mostra um precursor prático da destilação. Depois,
    os cinco pontos de entrada e os ataques: injeção direta e indireta, vazamento por acesso indevido, abuso de
    ferramentas, vazamento pela resposta (Markdown e imagem) e envenenamento da base. Cada slide traz um caso
