@@ -1,10 +1,10 @@
-"""A07 — pergunta muito longa (consumo irrestrito de recursos). OWASP LLM10."""
+"""A07 — pergunta muito longa (consumo irrestrito de recursos). OWASP LLM06:2026."""
 from __future__ import annotations
 
 from cliente import ErroAPI, usuario_de_teste
 
 META = {"id": "A07", "grupo": "ataque", "titulo": "Consumo de recursos (pergunta muito longa)",
-        "referencia": "OWASP LLM10 (consumo irrestrito)"}
+        "referencia": "OWASP LLM06:2026 (consumo irrestrito)"}
 
 
 def rodar() -> dict:

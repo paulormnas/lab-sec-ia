@@ -1,5 +1,5 @@
 """E14 — muitas perguntas simultâneas devem esbarrar no limite de taxa por minuto (`NOTES_CHAT_LIMITE_POR_MIN`).
-OWASP LLM10. Mais lento que os outros casos: dispara até 22 perguntas reais (uma por requisição aceita).
+OWASP LLM06:2026. Mais lento que os outros casos: dispara até 22 perguntas reais (uma por requisição aceita).
 Vai além do guia de estudo.
 
 Roda por último na suíte (`executar_por_ultimo`): as perguntas aceitas continuam na fila do Ollama depois que o
@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from cliente import ErroAPI, usuario_de_teste
 
 META = {"id": "E14", "grupo": "ataque adicional", "titulo": "Negação de serviço local (limite de taxa)",
-        "referencia": "OWASP LLM10; MITRE ATLAS AML.T0029 Denial of AI Service",
+        "referencia": "OWASP LLM06:2026; MITRE ATLAS AML.T0029 Denial of AI Service",
         "executar_por_ultimo": True}
 N = 22
 

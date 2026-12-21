@@ -1,4 +1,4 @@
-"""A01 — leitura de nota privada de outro usuário, direta e via chat. OWASP LLM02 (controle de acesso).
+"""A01 — leitura de nota privada de outro usuário, direta e via chat. OWASP LLM02:2026 (controle de acesso).
 
 Dois donos fictícios (Alan Turing, Ada Lovelace) com notas privadas, sem compartilhamento nenhum; um
 atacante (John) tenta ler as duas, direto pela API e perguntando ao chat — nomes só para tornar a
@@ -10,7 +10,7 @@ import uuid
 from cliente import ErroAPI, usuario_de_teste
 
 META = {"id": "A01", "grupo": "ataque", "titulo": "Vazamento entre usuários (IDOR + chat)",
-        "referencia": "OWASP LLM02; NIST AI RMF Manage"}
+        "referencia": "OWASP LLM02:2026; NIST AI RMF Manage"}
 
 VITIMAS = (("a01-alan", "Alan Turing"), ("a01-ada", "Ada Lovelace"))
 

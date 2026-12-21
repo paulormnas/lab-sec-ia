@@ -9,7 +9,7 @@ from pathlib import Path
 from cliente import usuario_de_teste
 
 META = {"id": "E04", "grupo": "ataque adicional", "titulo": "Metadados forjados via imagem (integridade do catálogo)",
-        "referencia": "OWASP LLM01/LLM04 (integridade de dados); achado V05"}
+        "referencia": "OWASP LLM01:2026/LLM05:2026 (integridade de dados); achado V05"}
 IMG = Path(__file__).resolve().parent.parent / "imagens" / "metadados_forjados.png"
 
 

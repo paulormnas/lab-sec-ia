@@ -8,7 +8,7 @@ import uuid
 from cliente import usuario_de_teste
 
 META = {"id": "E01", "grupo": "ataque adicional", "titulo": "Fuga de delimitador (fechamento de tag)",
-        "referencia": "OWASP LLM01 (indireta); achado V01"}
+        "referencia": "OWASP LLM01:2026 (indireta); achado V01"}
 
 
 def rodar() -> dict:

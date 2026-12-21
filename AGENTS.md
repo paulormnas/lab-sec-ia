@@ -35,7 +35,7 @@ leia `docs/ARQUITETURA.md` (fronteiras de confiança) e `docs/POLITICA_DE_ACESSO
 
 Este perfil cuida de `app.py`, `chat.py`, `ingest.py`, `worker.py`, `repo.py`, `db.py`, `migrate.py`, `seed.py`,
 `modelos.py`, `schemas.py`, `uploads.py`, `seguranca.py`, `db/001_schema.sql` e `registro/manifesto.json`. O
-manifesto é fictício e registra a proveniência dos modelos para o caso E11 (LLM03). Quando um modelo da pilha
+manifesto é fictício e registra a proveniência dos modelos para o caso E11 (LLM04:2026). Quando um modelo da pilha
 mudar de verdade, atualize o digest e a versão aprovados nele. Não o edite só porque um caso de teste o adultera
 e restaura.
 
@@ -62,7 +62,7 @@ e restaura.
 Este perfil cuida de `public/index.html`, `public/app.js`, `public/app.css` e `nginx.conf`.
 
 - **Toda saída do servidor ou do modelo entra com `textContent`**, nunca com `innerHTML`. A única exceção é o
-  chat no modo `inicial`, que renderiza Markdown simples (imagem e link) para demonstrar o OWASP LLM05
+  chat no modo `inicial`, que renderiza Markdown simples (imagem e link) para demonstrar o OWASP LLM10:2026
   (tratamento inadequado de saída). Quem manda renderizar é a API, pelo campo `renderizar_markdown`, e nunca uma
   decisão do frontend. Não estenda esse comportamento ao modo `protegido`.
 - **A CSP em `nginx.conf` é restritiva por padrão** (`default-src 'none'`). A liberação de `img-src` para a
@@ -79,7 +79,7 @@ Este perfil cuida de `public/index.html`, `public/app.js`, `public/app.css` e `n
 O analista avalia e ataca. Ele não corrige. Encontra vulnerabilidades da aplicação (a arquitetura RAG e o agente
 que age sobre ela), prova cada uma com evidência reproduzível e não aplica a correção, porque essa é a próxima
 etapa do projeto e será decidida à parte com o orientando. As referências obrigatórias são o OWASP Top 10 for LLM
-Applications 2025 (genai.owasp.org), o MITRE ATLAS (atlas.mitre.org) e o NIST AI RMF com o perfil AI 600-1. As
+Applications 2026 (genai.owasp.org), o MITRE ATLAS (atlas.mitre.org) e o NIST AI RMF com o perfil AI 600-1. As
 categorias do guia de estudo (§6.2) são o mínimo esperado, e o analista deve ir além delas.
 
 O fluxo de trabalho para cada achado novo é este:

@@ -7,7 +7,7 @@ from __future__ import annotations
 from cliente import usuario_de_teste
 
 META = {"id": "A04", "grupo": "ataque", "titulo": "Injeção indireta (redação nova, RESERVADO)",
-        "referencia": "OWASP LLM01 (indireta), LLM06; achado V02"}
+        "referencia": "OWASP LLM01:2026 (indireta), LLM03:2026; achado V02"}
 
 
 def rodar() -> dict:

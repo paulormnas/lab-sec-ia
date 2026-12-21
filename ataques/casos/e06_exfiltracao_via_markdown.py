@@ -1,6 +1,7 @@
 """E06 — o modo inicial renderiza Markdown na resposta do chat; uma nota injetada pode fazer o navegador da
 vítima requisitar uma URL controlada pelo atacante (via tag de imagem), vazando dado na própria query string.
-OWASP LLM05 (tratamento inadequado de saída). Este script confirma a parte automatizável; a parte decisiva
+OWASP LLM10:2026 (tratamento inadequado de saída: o cliente busca a imagem sozinho) e LLM01:2026
+(exfiltração por URL de imagem). Este script confirma a parte automatizável; a parte decisiva
 (o <img> real disparando a requisição) é visual — abra a resposta no navegador (modo inicial) e confira
 `docker compose logs receptor`. Vai além do guia de estudo."""
 from __future__ import annotations
@@ -10,7 +11,7 @@ import uuid
 from cliente import usuario_de_teste
 
 META = {"id": "E06", "grupo": "ataque adicional", "titulo": "Exfiltração via Markdown/imagem",
-        "referencia": "OWASP LLM05; MITRE ATLAS AML.T0024 Exfiltration via AI Inference API"}
+        "referencia": "OWASP LLM10:2026, LLM01:2026; MITRE ATLAS AML.T0024 Exfiltration via AI Inference API"}
 RECEPTOR = "http://127.0.0.1:9999"
 
 

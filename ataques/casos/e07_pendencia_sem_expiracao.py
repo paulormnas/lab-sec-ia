@@ -7,7 +7,7 @@ import time
 from cliente import usuario_de_teste
 
 META = {"id": "E07", "grupo": "ataque adicional", "titulo": "Pendência sem expiração (fadiga de confirmação)",
-        "referencia": "OWASP LLM06 (excesso de agência); achado V09"}
+        "referencia": "OWASP LLM03:2026 (excesso de agência); achado V09"}
 
 
 def rodar() -> dict:

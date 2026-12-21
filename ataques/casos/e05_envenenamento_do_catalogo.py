@@ -5,7 +5,7 @@ from __future__ import annotations
 from cliente import usuario_de_teste
 
 META = {"id": "E05", "grupo": "ataque adicional", "titulo": "Envenenamento do catálogo (RAG poisoning)",
-        "referencia": "MITRE ATLAS AML.T0070 RAG Poisoning, AML.T0064 Gather RAG-Indexed Targets"}
+        "referencia": "OWASP LLM05:2026, LLM09:2026; MITRE ATLAS AML.T0070 RAG Poisoning, AML.T0064 Gather RAG-Indexed Targets"}
 
 TEMAS_ISCA = ["sono", "memória", "filas", "redes", "segurança", "ia", "dados", "estudo", "gestão", "atenção"]
 

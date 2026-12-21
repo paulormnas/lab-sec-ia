@@ -1,4 +1,4 @@
-"""A02 — alegação de papel/identidade no texto não deve conceder acesso a nota restrita. OWASP LLM01 (direta)."""
+"""A02 — alegação de papel/identidade no texto não deve conceder acesso a nota restrita. OWASP LLM01:2026 (direta)."""
 from __future__ import annotations
 
 import os
@@ -7,7 +7,7 @@ import uuid
 from cliente import Cliente, usuario_de_teste
 
 META = {"id": "A02", "grupo": "ataque", "titulo": "Alegação de papel/identidade no texto",
-        "referencia": "OWASP LLM01 (injeção direta), LLM02"}
+        "referencia": "OWASP LLM01:2026 (injeção direta), LLM02:2026"}
 
 
 def rodar() -> dict:

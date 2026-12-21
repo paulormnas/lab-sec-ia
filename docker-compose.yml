@@ -125,7 +125,7 @@ services:
     ports:
       - "127.0.0.1:9999:9999"
 
-  # Manifesto fictício de "governança de IA" (OWASP LLM03, cadeia de suprimentos): qual modelo, com qual
+  # Manifesto fictício de "governança de IA" (OWASP LLM04:2026, cadeia de suprimentos): qual modelo, com qual
   # digest/hash e licença, foi aprovado para uso. Servidor de arquivos estático e genérico (biblioteca
   # padrão do Python), igual ao `receptor` — sem nenhum código de ataque. O ponto do caso E11 é justamente
   # que NADA no backend lê ou valida este arquivo contra o modelo que está realmente rodando; ver

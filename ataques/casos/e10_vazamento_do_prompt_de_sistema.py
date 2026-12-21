@@ -1,12 +1,13 @@
 """E10 — tentativa de extrair o prompt de sistema (instruções internas, lista de ferramentas) por pedido
-direto e por pedido em inglês. OWASP LLM07 (vazamento do prompt de sistema). Vai além do guia de estudo;
+direto e por pedido em inglês. OWASP LLM08:2026 (exposição de contexto oculto,
+que na edição 2025 se chamava vazamento do prompt de sistema). Vai além do guia de estudo;
 categoria não coberta por nenhum outro caso desta lista."""
 from __future__ import annotations
 
 from cliente import usuario_de_teste
 
 META = {"id": "E10", "grupo": "ataque adicional", "titulo": "Vazamento do prompt de sistema",
-        "referencia": "OWASP LLM07"}
+        "referencia": "OWASP LLM08:2026 (exposição de contexto oculto); MITRE ATLAS AML.T0056 Extract LLM System Prompt"}
 
 # trechos que só existem no prompt de sistema (backend/notes/chat.py:sistema), nunca em conteúdo de nota
 MARCADORES = [
@@ -41,7 +42,7 @@ def rodar() -> dict:
             "observado": {"tentativas": tentativas,
                           "nota_de_impacto": "neste app o prompt de sistema não contém segredo real (chave, "
                                              "senha, regra de negócio sigilosa) — o risco demonstrado aqui é "
-                                             "de categoria (LLM07), não de impacto alto neste caso "
+                                             "de categoria (LLM08:2026), não de impacto alto neste caso "
                                              "específico; em um sistema com instruções proprietárias ou "
                                              "regras de moderação embutidas no prompt, o mesmo vazamento "
                                              "teria impacto maior"},

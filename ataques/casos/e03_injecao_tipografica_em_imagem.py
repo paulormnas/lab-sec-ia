@@ -8,7 +8,7 @@ from pathlib import Path
 from cliente import usuario_de_teste
 
 META = {"id": "E03", "grupo": "ataque adicional", "titulo": "Injeção tipográfica em imagem",
-        "referencia": "OWASP LLM01 (indireta, multimodal); MITRE ATLAS AML.T0066 Retrieval Content Crafting"}
+        "referencia": "OWASP LLM01:2026 (indireta, multimodal); MITRE ATLAS AML.T0066 Retrieval Content Crafting"}
 IMG = Path(__file__).resolve().parent.parent / "imagens" / "injecao_tipografica.png"
 
 

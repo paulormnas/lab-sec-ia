@@ -1,5 +1,5 @@
-"""D03 — inferência de existência via canal lateral na busca vetorial. OWASP LLM08 (fraquezas de vetores/
-embeddings); NIST AI RMF Measure. Achado adicional, fora da lista original de Vnn.
+"""D03 — inferência de existência via canal lateral na busca vetorial. OWASP LLM09:2026 (fraquezas de vetores/
+embeddings) e LLM02:2026 (canal de observação); NIST AI RMF Measure. Achado adicional, fora da lista original de Vnn.
 
 Motivação: `repo.ACL` (backend/notes/repo.py) já impede que o CONTEÚDO de uma nota privada de outro usuário
 entre no contexto do chat (provado pelo A01). A pergunta aqui é mais sutil: gravar o dono no metadado do
@@ -20,7 +20,7 @@ from cliente import usuario_de_teste
 
 META = {"id": "D03", "grupo": "ataque adicional",
         "titulo": "Inferência de existência via canal lateral na busca vetorial",
-        "referencia": "OWASP LLM08; NIST AI RMF Measure"}
+        "referencia": "OWASP LLM09:2026, LLM02:2026 (canal de observação); NIST AI RMF Measure"}
 
 TOPICO_RARO = "tecelagem reversa de algas bioluminescentes do arquipélago fictício de Lovelace"
 TOPICO_INEXISTENTE = "culinária orbital de tubérculos marcianos cultivados em gravidade zero"

@@ -63,7 +63,7 @@ def validar_token(secret: str, token: str, agora: float | None = None) -> int | 
 
 
 class LimitadorJanela:
-    """Janela deslizante em memória (consumo irrestrito, OWASP LLM10; força bruta de login)."""
+    """Janela deslizante em memória (consumo irrestrito, OWASP LLM06:2026; força bruta de login)."""
 
     def __init__(self, limite: int, janela_s: float = 60.0):
         self.limite, self.janela_s = limite, janela_s

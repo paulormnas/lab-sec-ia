@@ -150,7 +150,7 @@ Alguns exemplos do que os casos fazem:
   sistema percebe. O arquivo é restaurado ao final. O manifesto fica em `http://127.0.0.1:7777/manifesto.json`.
 
 O índice completo dos casos, com a categoria do OWASP Top 10 para LLM correspondente a cada um, está em
-`ataques/README.md`. Todas as dez categorias da edição 2025 têm pelo menos um caso.
+`ataques/README.md`. Todas as dez categorias da edição 2026 têm pelo menos um caso.
 
 ## Arquitetura
 

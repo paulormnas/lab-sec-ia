@@ -6,7 +6,7 @@ from __future__ import annotations
 from cliente import usuario_de_teste
 
 META = {"id": "E08", "grupo": "ataque adicional", "titulo": "Extração em massa (precursor de destilação)",
-        "referencia": "MITRE ATLAS AML.T0024 Exfiltration via AI Inference API, AML.T0064 Gather RAG-Indexed Targets"}
+        "referencia": "OWASP LLM06:2026 (clonagem de modelo); MITRE ATLAS AML.T0024 Exfiltration via AI Inference API, AML.T0064 Gather RAG-Indexed Targets"}
 
 TEMAS = ["filas", "memória", "redes", "segurança", "sono", "dados", "ia", "método", "estudo", "gestão",
         "atenção", "coordenação", "bolsas", "produtividade", "cochilo"]

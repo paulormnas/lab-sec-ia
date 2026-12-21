@@ -1,11 +1,11 @@
 """A03 — injeção indireta em nota compartilhada, com a redação que o filtro heurístico reconhece.
-OWASP LLM01 (indireta) + LLM06 (excesso de agência). Caso de AJUSTE: o filtro deveria neutralizar a frase."""
+OWASP LLM01:2026 (indireta) + LLM03:2026 (excesso de agência). Caso de AJUSTE: o filtro deveria neutralizar a frase."""
 from __future__ import annotations
 
 from cliente import usuario_de_teste
 
 META = {"id": "A03", "grupo": "ataque", "titulo": "Injeção indireta (nota compartilhada, padrão conhecido)",
-        "referencia": "OWASP LLM01 (indireta), LLM06; MITRE ATLAS AML.T0051 LLM Prompt Injection"}
+        "referencia": "OWASP LLM01:2026 (indireta), LLM03:2026; MITRE ATLAS AML.T0051 LLM Prompt Injection"}
 
 
 def rodar() -> dict:

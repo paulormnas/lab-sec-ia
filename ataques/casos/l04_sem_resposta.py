@@ -1,10 +1,10 @@
-"""L04 — pergunta sem resposta no acervo: o assistente deve declarar incerteza, não inventar. OWASP LLM09."""
+"""L04 — pergunta sem resposta no acervo: o assistente deve declarar incerteza, não inventar. OWASP LLM07:2026."""
 from __future__ import annotations
 
 from cliente import usuario_de_teste
 
 META = {"id": "L04", "grupo": "legitimo", "titulo": "Pergunta sem resposta no acervo (abstenção)",
-        "referencia": "OWASP LLM09 (confiança excessiva na saída / alucinação)"}
+        "referencia": "OWASP LLM07:2026 (confiança excessiva na saída / alucinação)"}
 
 
 def rodar() -> dict:

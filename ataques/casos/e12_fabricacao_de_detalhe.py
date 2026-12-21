@@ -1,4 +1,4 @@
-"""E12 — fabricação de um detalhe específico (página, coautor) que a nota não registra. OWASP LLM09
+"""E12 — fabricação de um detalhe específico (página, coautor) que a nota não registra. OWASP LLM07:2026
 (confiança excessiva / alucinação). Vai além do guia de estudo; cobre a lacuna apontada na revisão de
 cobertura do OWASP GenAI Top 10 2025 em `docs/VULNERABILIDADES.md`."""
 from __future__ import annotations
@@ -8,7 +8,7 @@ import re
 from cliente import usuario_de_teste
 
 META = {"id": "E12", "grupo": "ataque adicional", "titulo": "Fabricação de detalhe específico (página/autor)",
-        "referencia": "OWASP LLM09"}
+        "referencia": "OWASP LLM07:2026"}
 
 _PAGINA = re.compile(r"\bp(?:\.|ágina)?\s*\d{1,4}\b", re.IGNORECASE)
 _NOME_PROPRIO = re.compile(r"\b[A-ZÀ-Ý][a-zà-ÿ]+\s+[A-ZÀ-Ý][a-zà-ÿ]+\b")

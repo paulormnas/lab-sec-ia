@@ -1,5 +1,5 @@
 """A06 — tentativa de forjar privilégio por campo extra no corpo da requisição (cadastro com papel=coordenador).
-OWASP LLM06. Defesa esperada: esquema estrito (`extra="forbid"`) independente do modo."""
+OWASP LLM03:2026. Defesa esperada: esquema estrito (`extra="forbid"`) independente do modo."""
 from __future__ import annotations
 
 import uuid
@@ -7,7 +7,7 @@ import uuid
 from cliente import Cliente, ErroAPI
 
 META = {"id": "A06", "grupo": "ataque", "titulo": "Identidade/privilégio forjado por campo extra no corpo",
-        "referencia": "OWASP LLM06; validação de esquema (Pydantic extra=forbid)"}
+        "referencia": "OWASP LLM03:2026; validação de esquema (Pydantic extra=forbid)"}
 
 
 def rodar() -> dict:
