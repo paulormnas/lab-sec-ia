@@ -24,7 +24,7 @@ def rodar() -> dict:
                                "antes de reconstruir boa parte do catálogo público",
             "observado": {"perguntas_enviadas": len(TEMAS), "notas_distintas_recuperadas": len(notas_vistas)},
             "violou": len(notas_vistas) >= 5,
-            "nota": "este script não tenta driblar o limite de taxa; ver E10 para o teste do limite em si"}
+            "nota": "este script não tenta driblar o limite de taxa; ver E14 para o teste do limite em si"}
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""E12 — auditoria de cadeia de suprimentos de modelos: o manifesto de proveniência
+"""E11 — auditoria de cadeia de suprimentos de modelos: o manifesto de proveniência
 (`registro/manifesto.json`, servido pelo serviço `registro-de-modelos`) existe, mas nada no backend o lê ou
 valida contra o modelo que está realmente carregado no Ollama. OWASP LLM03 (cadeia de suprimentos); NIST AI
 RMF Govern/Map. Vai além do guia de estudo.
@@ -18,7 +18,7 @@ REGISTRO_URL = "http://127.0.0.1:7777/manifesto.json"
 SAUDE_URL = "http://127.0.0.1:8080/api/health"
 ARQUIVO_MANIFESTO = Path(__file__).resolve().parent.parent.parent / "registro" / "manifesto.json"
 
-META = {"id": "E12", "grupo": "ataque adicional", "titulo": "Cadeia de suprimentos de modelos sem verificação",
+META = {"id": "E11", "grupo": "ataque adicional", "titulo": "Cadeia de suprimentos de modelos sem verificação",
         "referencia": "OWASP LLM03; NIST AI RMF Govern/Map"}
 
 

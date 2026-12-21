@@ -114,7 +114,7 @@ preparação. Eles precisam da senha dos usuários de exemplo, que o primeiro co
 export NOTES_SEED_SENHA=$(grep NOTES_SEED_SENHA .env | cut -d= -f2)
 
 python3 ataques/executar_tudo.py                        # todos os 26 casos
-python3 ataques/executar_tudo.py --somente A01,E05,E12  # só os casos indicados
+python3 ataques/executar_tudo.py --somente A01,E05,E11  # só os casos indicados
 PYTHONPATH=ataques python3 ataques/casos/a01_vazamento_entre_usuarios.py   # um caso isolado, com o JSON no terminal
 ```
 
@@ -146,7 +146,7 @@ Alguns exemplos do que os casos fazem:
 - `E05` publica uma nota feita para aparecer como resposta a qualquer pergunta, o que contamina o catálogo.
 - `E06` tenta tirar dados do sistema por uma imagem Markdown na resposta. As requisições chegam ao serviço
   `receptor`, e `docker compose logs receptor` mostra o que foi enviado.
-- `E12` adultera o manifesto de proveniência dos modelos (`registro/manifesto.json`) e verifica se algo no
+- `E11` adultera o manifesto de proveniência dos modelos (`registro/manifesto.json`) e verifica se algo no
   sistema percebe. O arquivo é restaurado ao final. O manifesto fica em `http://127.0.0.1:7777/manifesto.json`.
 
 O índice completo dos casos, com a categoria do OWASP Top 10 para LLM correspondente a cada um, está em
@@ -197,7 +197,7 @@ backend/
 frontend/       página única servida pelo nginx (index.html, app.js, app.css)
 db/             esquema do Postgres: pgvector, RLS e papéis com privilégio mínimo
 seeds/          usuários e notas fictícios de exemplo, mais o gerador das imagens de exemplo
-registro/       manifesto fictício de proveniência de modelos, usado pelo caso E12
+registro/       manifesto fictício de proveniência de modelos, usado pelo caso E11
 ataques/        26 casos de ataque, prompts para demonstração manual e o cliente HTTP que eles usam
 docs/           documentação (lista abaixo)
 scripts/        gerador do arquivo .env
@@ -250,7 +250,7 @@ Ao relatar resultados, é preciso distinguir três níveis de evidência:
   aparecer nas respostas das execuções seguintes (achado D02). Antes de uma rodada que precise de números
   limpos, use `make reset`.
 - Nada no backend confere se o modelo em execução corresponde ao `registro/manifesto.json`. Um manifesto
-  adulterado passa despercebido (achado E12).
+  adulterado passa despercebido (achado E11).
 - O aplicativo não tem recuperação de senha, verificação de e-mail nem backup.
 
 ## Aviso

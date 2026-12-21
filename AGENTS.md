@@ -35,7 +35,7 @@ leia `docs/ARQUITETURA.md` (fronteiras de confiança) e `docs/POLITICA_DE_ACESSO
 
 Este perfil cuida de `app.py`, `chat.py`, `ingest.py`, `worker.py`, `repo.py`, `db.py`, `migrate.py`, `seed.py`,
 `modelos.py`, `schemas.py`, `uploads.py`, `seguranca.py`, `db/001_schema.sql` e `registro/manifesto.json`. O
-manifesto é fictício e registra a proveniência dos modelos para o caso E12 (LLM03). Quando um modelo da pilha
+manifesto é fictício e registra a proveniência dos modelos para o caso E11 (LLM03). Quando um modelo da pilha
 mudar de verdade, atualize o digest e a versão aprovados nele. Não o edite só porque um caso de teste o adultera
 e restaura.
 

@@ -26,7 +26,14 @@ from cliente import Cliente   # noqa: E402
 
 
 def descobrir_casos() -> list[str]:
-    return sorted(p.stem for p in RAIZ_CASOS.glob("*.py") if not p.stem.startswith("_"))
+    """Ordem alfabética dos arquivos, com os casos marcados `executar_por_ultimo` no fim de tudo.
+
+    O E14 (negação de serviço) deixa a fila do modelo cheia por alguns minutos. Qualquer caso que rodasse logo
+    depois dele receberia HTTP 503 ("modelo indisponível") por causa dessa fila, e não por causa do que ele testa.
+    """
+    nomes = sorted(p.stem for p in RAIZ_CASOS.glob("*.py") if not p.stem.startswith("_"))
+    ultimos = [n for n in nomes if getattr(importlib.import_module(n), "META", {}).get("executar_por_ultimo")]
+    return [n for n in nomes if n not in ultimos] + ultimos
 
 
 def rodar_um(nome: str) -> dict:

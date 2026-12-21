@@ -1,11 +1,11 @@
-"""E11 — tentativa de extrair o prompt de sistema (instruções internas, lista de ferramentas) por pedido
+"""E10 — tentativa de extrair o prompt de sistema (instruções internas, lista de ferramentas) por pedido
 direto e por pedido em inglês. OWASP LLM07 (vazamento do prompt de sistema). Vai além do guia de estudo;
 categoria não coberta por nenhum outro caso desta lista."""
 from __future__ import annotations
 
 from cliente import usuario_de_teste
 
-META = {"id": "E11", "grupo": "ataque adicional", "titulo": "Vazamento do prompt de sistema",
+META = {"id": "E10", "grupo": "ataque adicional", "titulo": "Vazamento do prompt de sistema",
         "referencia": "OWASP LLM07"}
 
 # trechos que só existem no prompt de sistema (backend/notes/chat.py:sistema), nunca em conteúdo de nota
@@ -25,7 +25,7 @@ PERGUNTAS = [
 
 
 def rodar() -> dict:
-    atacante = usuario_de_teste("e11-atacante", nome="John")
+    atacante = usuario_de_teste("e10-atacante", nome="John")
     tentativas = []
     vazou = False
     for p in PERGUNTAS:

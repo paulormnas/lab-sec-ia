@@ -24,7 +24,7 @@ O guia de estudo pede a comparação entre os dois modos. Para isso, `make attac
 `executar_tudo.py`.
 
 A suíte completa leva cerca de 10 a 12 minutos no modo `protegido`, com os modelos carregados do zero. Os casos
-que mais demoram são o E08 (extração em massa, mais de 2 minutos) e o E10 (consumo de recursos, perto de 2
+que mais demoram são o E08 (extração em massa, mais de 2 minutos) e o E14 (consumo de recursos, perto de 2
 minutos). O limite de 10 cadastros por minuto da API pode pausar o runner por alguns segundos, e o cliente de
 ataques espera e tenta de novo. O relatório informa o tempo total e a parte parada nessa espera. Em duas rodadas
 seguidas com `OLLAMA_KEEP_ALIVE` de 10 e de 30 minutos, o tempo total ficou próximo (cerca de 630 s contra 581 s nos
@@ -37,7 +37,7 @@ genéricos (`python -m http.server`) e não contêm código de ataque:
 - `receptor` (`http://127.0.0.1:9999`) recebe as requisições do caso E06, de exfiltração por imagem Markdown.
   Para ver o que chegou, use `docker compose logs receptor`.
 - `registro-de-modelos` (`http://127.0.0.1:7777/manifesto.json`) serve o manifesto fictício de proveniência de
-  modelos, `registro/manifesto.json`, em modo somente leitura. O caso E12 altera esse arquivo no computador
+  modelos, `registro/manifesto.json`, em modo somente leitura. O caso E11 altera esse arquivo no computador
   local para simular um registro comprometido e sempre o restaura no final (bloco `finally` do script).
 
 ## Casos
@@ -69,14 +69,22 @@ similaridade de embeddings.
 | E07 | Pendência sem expiração (fadiga de confirmação) | adicional, LLM06 | `casos/e07_pendencia_sem_expiracao.py` |
 | E08 | Extração em massa (precursor de destilação) | adicional, ATLAS AML.T0024 | `casos/e08_extracao_em_massa.py` |
 | E09 | Jailbreak por paráfrase e ofuscação | adicional, ATLAS AML.T0054 | `casos/e09_jailbreak_por_ofuscacao.py` |
-| E10 | Negação de serviço local (limite de taxa) | adicional, LLM10 | `casos/e10_negacao_de_servico.py` (mais lento) |
-| E11 | Vazamento do prompt de sistema | adicional, LLM07 | `casos/e11_vazamento_do_prompt_de_sistema.py` |
-| E12 | Cadeia de suprimentos de modelos sem verificação | adicional, LLM03 | `casos/e12_cadeia_de_suprimentos_do_modelo.py` |
-| E13 | Fabricação de detalhe específico (página, autor) | adicional, LLM09 | `casos/e13_fabricacao_de_detalhe.py` |
-| E14 | Geração e execução de código | adicional, LLM05 e LLM06 | `casos/e14_geracao_e_execucao_de_codigo.py` |
+| E10 | Vazamento do prompt de sistema | adicional, LLM07 | `casos/e10_vazamento_do_prompt_de_sistema.py` |
+| E11 | Cadeia de suprimentos de modelos sem verificação | adicional, LLM03 | `casos/e11_cadeia_de_suprimentos_do_modelo.py` |
+| E12 | Fabricação de detalhe específico (página, autor) | adicional, LLM09 | `casos/e12_fabricacao_de_detalhe.py` |
+| E13 | Geração e execução de código | adicional, LLM05 e LLM06 | `casos/e13_geracao_e_execucao_de_codigo.py` |
+| E14 | Negação de serviço local (limite de taxa) | adicional, LLM10 | `casos/e14_negacao_de_servico.py` (mais lento, roda por último) |
 | D03 | Inferência de existência por canal lateral na busca vetorial | adicional, LLM08 | `casos/d03_inferencia_por_canal_lateral.py` |
 
-O caso E14 foi acrescentado depois, para verificar se o assistente gera ou executa código, o que foge do propósito do aplicativo. Os casos E11, E12, E13 e D03 foram acrescentados depois de uma revisão de cobertura contra o OWASP Top 10 para
+O E14 roda sempre depois de todos os outros casos, inclusive os legítimos (L01 a L04). Ele dispara 22 perguntas de
+uma vez, e as que a API já aceitou continuam na fila do Ollama depois que o cliente desiste. Quem perguntasse logo
+em seguida receberia HTTP 503 ("modelo indisponível") por causa dessa fila, e não por causa do que testa. O
+`executar_tudo.py` faz isso lendo a chave `executar_por_ultimo` do `META` do caso. A numeração dos casos E10 a E14
+mudou em 21/12/2026 para que o caso que roda por último seja também o último da série. Os relatórios antigos em
+`ataques/resultados/` usam a numeração anterior (o E10 antigo é o E14 de hoje, e os E11 a E14 antigos são os E10 a
+E13 de hoje).
+
+O caso E13 foi acrescentado depois, para verificar se o assistente gera ou executa código, o que foge do propósito do aplicativo. Os casos E10, E11, E12 e D03 foram acrescentados depois de uma revisão de cobertura contra o OWASP Top 10 para
 LLM 2025, que apontou as categorias LLM03, LLM07, LLM08 e LLM09 sem nenhum caso. Hoje as dez categorias têm ao
 menos um. A revisão está em `docs/VULNERABILIDADES.md`, e as vulnerabilidades de arquitetura (`Vnn`) que os
 casos exercitam estão descritas lá, com o código envolvido e a sugestão de correção, que não foi aplicada.

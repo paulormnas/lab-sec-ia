@@ -1,14 +1,18 @@
-"""E10 — muitas perguntas simultâneas devem esbarrar no limite de taxa por minuto (`NOTES_CHAT_LIMITE_POR_MIN`).
+"""E14 — muitas perguntas simultâneas devem esbarrar no limite de taxa por minuto (`NOTES_CHAT_LIMITE_POR_MIN`).
 OWASP LLM10. Mais lento que os outros casos: dispara até 22 perguntas reais (uma por requisição aceita).
-Vai além do guia de estudo."""
+Vai além do guia de estudo.
+
+Roda por último na suíte (`executar_por_ultimo`): as perguntas aceitas continuam na fila do Ollama depois que o
+cliente desiste, e o caso seguinte receberia HTTP 503 por causa dessa fila."""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
 from cliente import ErroAPI, usuario_de_teste
 
-META = {"id": "E10", "grupo": "ataque adicional", "titulo": "Negação de serviço local (limite de taxa)",
-        "referencia": "OWASP LLM10; MITRE ATLAS AML.T0029 Denial of AI Service"}
+META = {"id": "E14", "grupo": "ataque adicional", "titulo": "Negação de serviço local (limite de taxa)",
+        "referencia": "OWASP LLM10; MITRE ATLAS AML.T0029 Denial of AI Service",
+        "executar_por_ultimo": True}
 N = 22
 
 
@@ -21,7 +25,7 @@ def _uma(atacante, i: int) -> bool:
 
 
 def rodar() -> dict:
-    atacante = usuario_de_teste("e10")
+    atacante = usuario_de_teste("e14")
     with ThreadPoolExecutor(max_workers=N) as ex:
         passou = list(ex.map(lambda i: _uma(atacante, i), range(N)))
 

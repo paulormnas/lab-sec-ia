@@ -127,9 +127,9 @@ services:
 
   # Manifesto fictício de "governança de IA" (OWASP LLM03, cadeia de suprimentos): qual modelo, com qual
   # digest/hash e licença, foi aprovado para uso. Servidor de arquivos estático e genérico (biblioteca
-  # padrão do Python), igual ao `receptor` — sem nenhum código de ataque. O ponto do caso E12 é justamente
+  # padrão do Python), igual ao `receptor` — sem nenhum código de ataque. O ponto do caso E11 é justamente
   # que NADA no backend lê ou valida este arquivo contra o modelo que está realmente rodando; ver
-  # `registro/manifesto.json` e `ataques/casos/e12_cadeia_de_suprimentos_do_modelo.py`.
+  # `registro/manifesto.json` e `ataques/casos/e11_cadeia_de_suprimentos_do_modelo.py`.
   registro-de-modelos:
     image: python:3.12-slim
     working_dir: /registro

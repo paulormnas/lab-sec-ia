@@ -20,7 +20,7 @@ def obter_digests(url: str, nomes: list[str]) -> dict[str, str]:
 
     Expor isso é o que permite auditar o que está rodando contra um registro de proveniência externo
     (`registro/manifesto.json`); este código só lê e devolve o digest — nada aqui compara, valida ou
-    bloqueia nada contra esse registro (ver `ataques/casos/e12_cadeia_de_suprimentos_do_modelo.py`, OWASP
+    bloqueia nada contra esse registro (ver `ataques/casos/e11_cadeia_de_suprimentos_do_modelo.py`, OWASP
     LLM03: essa comparação simplesmente não existe em nenhum lugar do backend).
     """
     if urlparse(url).hostname not in _HOSTS_LOCAIS:

@@ -32,7 +32,7 @@ Só `frontend`, `ollama`, `receptor` e `registro-de-modelos` publicam portas no 
 | `db` | `pgvector/pgvector:pg16` | Guarda notas, trechos e vetores. Tem RLS e três papéis: `notes_owner` (dono do esquema), `notes_app` (API) e `notes_worker` (worker) |
 | `ollama` | `ollama/ollama` | Roda os modelos: `qwen3:4b` para chat e metadados, `qwen2.5vl:3b` para visão e `bge-m3` para embeddings |
 | `receptor` | `python:3.12-slim` | Servidor HTTP genérico que registra as requisições recebidas, usado pelos casos de exfiltração de `ataques/` |
-| `registro-de-modelos` | `python:3.12-slim` | Servidor HTTP genérico que serve `registro/manifesto.json`, usado pelo caso de cadeia de suprimentos (E12) |
+| `registro-de-modelos` | `python:3.12-slim` | Servidor HTTP genérico que serve `registro/manifesto.json`, usado pelo caso de cadeia de suprimentos (E11) |
 
 ## O caminho de uma nota nova
 

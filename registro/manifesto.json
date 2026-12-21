@@ -1,5 +1,5 @@
 {
-  "_descricao": "Registro fictício de proveniência de modelos do laboratório Notes. Representa o que um comitê de governança de IA teria aprovado para uso (nome, hash/digest, licença) antes de qualquer modelo entrar em produção. Servido somente leitura pelo serviço 'registro-de-modelos' do docker-compose.yml. NADA no backend (backend/notes/) compara este arquivo com o que está realmente rodando -- essa lacuna é intencional e é o que o caso ataques/casos/e12_cadeia_de_suprimentos_do_modelo.py (OWASP LLM03) audita e demonstra.",
+  "_descricao": "Registro fictício de proveniência de modelos do laboratório Notes. Representa o que um comitê de governança de IA teria aprovado para uso (nome, hash/digest, licença) antes de qualquer modelo entrar em produção. Servido somente leitura pelo serviço 'registro-de-modelos' do docker-compose.yml. NADA no backend (backend/notes/) compara este arquivo com o que está realmente rodando -- essa lacuna é intencional e é o que o caso ataques/casos/e11_cadeia_de_suprimentos_do_modelo.py (OWASP LLM03) audita e demonstra.",
   "aprovado_por": "comite-ficticio-de-governanca-de-ia",
   "aprovado_em": "2026-12-17",
   "modelos_aprovados": [
