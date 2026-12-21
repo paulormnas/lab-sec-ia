@@ -30,3 +30,8 @@ pgdata/
 
 # Material de apoio da disciplina (não distribuir; mantenha só localmente)
 *.pdf
+
+# Slides da aula: só o PDF é versionado (o PPTX e o roteiro ficam locais)
+docs/aula/*.pptx
+docs/aula/*.md
+!docs/aula/*.pdf
