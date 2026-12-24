@@ -104,6 +104,31 @@ make down    # para os contêineres e mantém os dados
 make reset   # para os contêineres e apaga o banco e as fotos enviadas
 ```
 
+### Ollama no Mac em vez do Docker (opcional)
+
+Por padrão os modelos rodam no contêiner `ollama`. No Mac, o Docker Desktop não repassa a GPU, então o contêiner
+usa só a CPU. Quem usa Mac pode rodar o Ollama direto no sistema, com a GPU (Metal), e deixar o restante da pilha
+no Docker. Na medição feita neste laboratório, a suíte de ataques levou 3,4 vezes menos tempo (205 s contra 703 s
+de modelo e API). O relatório com os números, os prós e os contras está em
+`docs/COMPARACAO_OLLAMA_LOCAL_E_DOCKER.md`.
+
+```bash
+brew install ollama      # uma vez só
+make up-local            # sobe o Ollama do Mac, baixa os modelos que faltarem e sobe a pilha apontando para ele
+make ollama-local        # só o servidor do Ollama no Mac, sem mexer nos contêineres
+make ollama-local-parar  # para o Ollama do Mac
+```
+
+Para voltar ao Docker, rode `make ollama-local-parar` e depois `make up`. O Ollama do Mac usa a pasta
+`~/.ollama`, então os modelos ocupam espaço nela além do volume do Docker. Os comandos de ataque funcionam igual
+nos dois modos. Para trocar `inicial` e `protegido` com o Ollama do Mac, use `make attack-modo MODO=inicial LOCAL=1`.
+
+O Ollama do Mac escuta só em `127.0.0.1:11434` e os contêineres o alcançam por `host.docker.internal`. Isso sai
+da regra de que tudo roda dentro do Compose, e por isso o modo é opcional. Detalhes técnicos: o script
+`scripts/ollama_local.sh` sobe o servidor com as mesmas opções do contêiner (`OLLAMA_KEEP_ALIVE=30m`,
+`OLLAMA_MAX_LOADED_MODELS=2`, `OLLAMA_NUM_PARALLEL=1`), e `docker-compose.ollama-local.yml` desliga os serviços
+`ollama` e `modelos` e troca a URL do Ollama nos serviços `api`, `worker` e `migrate`.
+
 ## Como executar os ataques
 
 Os ataques ficam em `ataques/`. Cada um é um script Python que usa só a API HTTP do aplicativo, como faria um
@@ -200,9 +225,9 @@ seeds/          usuários e notas fictícios de exemplo, mais o gerador das imag
 registro/       manifesto fictício de proveniência de modelos, usado pelo caso E11
 ataques/        26 casos de ataque, prompts para demonstração manual e o cliente HTTP que eles usam
 docs/           documentação (lista abaixo)
-scripts/        gerador do arquivo .env
+scripts/        gerador do arquivo .env e script do Ollama no Mac (ollama_local.sh)
 AGENTS.md       regras de trabalho por perfil: backend, frontend e analista de segurança
-docker-compose.yml, Makefile, .env.example
+docker-compose.yml, docker-compose.ollama-local.yml, Makefile, .env.example
 ```
 
 | Documento | Conteúdo |
@@ -211,6 +236,7 @@ docker-compose.yml, Makefile, .env.example
 | `docs/POLITICA_DE_ACESSO.md` | Papéis, visibilidades e a regra de autorização |
 | `docs/VULNERABILIDADES.md` | Vulnerabilidades encontradas, com evidência e sugestão de correção (não aplicada) |
 | `docs/ROTEIRO_E_AULA.md` | Cronograma, roteiro da aula e da demonstração |
+| `docs/COMPARACAO_OLLAMA_LOCAL_E_DOCKER.md` | Medição do Ollama no Docker e no Mac, com prós e contras |
 | `ataques/README.md` | Índice dos casos de ataque e como executá-los |
 
 ## Configuração

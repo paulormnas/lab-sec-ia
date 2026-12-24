@@ -1,0 +1,29 @@
+# Sobreposição do Compose para usar o Ollama instalado no Mac no lugar do contêiner `ollama`.
+# Use sempre junto com o arquivo principal (é o que `make up-local` faz):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.ollama-local.yml up -d --build
+#
+# O que muda em relação ao arquivo principal:
+#   - `ollama` e `modelos` ficam em um perfil que nunca é ativado, então não sobem. Os modelos vivem em ~/.ollama.
+#   - `api` e `worker` falam com o Ollama do Mac por host.docker.internal (o backend só aceita hosts locais,
+#     ver backend/notes/modelos.py).
+#   - o `worker` deixa de esperar o serviço `modelos`.
+# O servidor do Mac é iniciado por scripts/ollama_local.sh (`make ollama-local`).
+
+services:
+  ollama:
+    profiles: ["ollama-no-docker"]
+  modelos:
+    profiles: ["ollama-no-docker"]
+  migrate:
+    environment:
+      NOTES_OLLAMA_URL: http://host.docker.internal:11434
+  api:
+    environment:
+      NOTES_OLLAMA_URL: http://host.docker.internal:11434
+  worker:
+    environment:
+      NOTES_OLLAMA_URL: http://host.docker.internal:11434
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully

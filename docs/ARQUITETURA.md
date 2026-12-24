@@ -34,6 +34,11 @@ Só `frontend`, `ollama`, `receptor` e `registro-de-modelos` publicam portas no 
 | `receptor` | `python:3.12-slim` | Servidor HTTP genérico que registra as requisições recebidas, usado pelos casos de exfiltração de `ataques/` |
 | `registro-de-modelos` | `python:3.12-slim` | Servidor HTTP genérico que serve `registro/manifesto.json`, usado pelo caso de cadeia de suprimentos (E11) |
 
+O serviço `ollama` pode ser trocado por um Ollama instalado no Mac (`make up-local`), que usa a GPU. Nesse modo os
+serviços `ollama` e `modelos` não sobem, e `api` e `worker` falam com o servidor do Mac por `host.docker.internal`. A
+fronteira de confiança é a mesma (o backend continua aceitando só hosts locais, ver `backend/notes/modelos.py`),
+mas o processo do Ollama passa a ficar fora do Compose. A medição está em `docs/COMPARACAO_OLLAMA_LOCAL_E_DOCKER.md`.
+
 ## O caminho de uma nota nova
 
 A API grava a nota com o status `pendente` e responde na hora. O trabalho pesado, que depende dos modelos, fica
